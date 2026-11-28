@@ -1,0 +1,137 @@
+import { CONFIG } from '../config.js';
+import { icon } from '../icons.js';
+import { shell, notice, statePage, esc } from './shared.js';
+
+const cardLink = (ic, title, text, to) =>
+  `<a class="mini-card" href="#${to}"><span class="ico">${icon(ic)}</span><span><h3>${title}</h3><p>${text}</p></span></a>`;
+
+export const firstRecharge = {
+  title: 'First Recharge Free',
+  render: () => shell({
+    title: 'First Recharge Free!',
+    subtitle: 'Register, verify your account and become eligible for a promotional first recharge.',
+    crumb: 'First Recharge Free',
+    body: `
+    ${notice('warn', '<strong>Terms and conditions apply.</strong> The offer opens when real recharge service is launched. Final eligibility rules and the offer period will be published in the <a href="#/promotional-offer-terms">Promotional Offer Terms</a> first.')}
+    <div class="panel"><h2>How it will work</h2>
+      <ol class="steps">
+        <li><strong>Create your account</strong><br>Register with your email and mobile number.</li>
+        <li><strong>Verify</strong><br>Verify your account so that every offer goes to a real person.</li>
+        <li><strong>Get your first recharge reward</strong><br>If you are eligible, your promotional first recharge is applied. Status is shown honestly: Pending, Successful, Failed, Refund Pending or Refunded.</li>
+      </ol>
+      <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/register">Register now</a><a class="btn btn-outline" href="#/promotional-offer-terms">Read offer terms</a></div>
+    </div>
+    <div class="panel"><h2>Fair-use conditions</h2>
+      <ul><li>One offer per person and per verified mobile number.</li><li>No money has to be deposited to receive the first recharge reward.</li><li>Duplicate accounts and automated sign-ups are not eligible.</li><li>The reward has no cash value.</li></ul>
+    </div>`,
+  }),
+};
+
+export const referral = {
+  title: 'Refer & Earn',
+  render: () => shell({
+    title: 'Refer & Earn', subtitle: 'Invite friends and earn promotional recharge rewards.', crumb: 'Refer & Earn', path: '/referral',
+    body: `
+    ${notice('info', 'Your personal referral code, link and progress appear here after you log in. Accounts open in the next release.')}
+    <div class="panel"><h2>The idea</h2>
+      <ol class="steps">
+        <li><strong>Share</strong><br>Get your unique code and link from your referral page.</li>
+        <li><strong>Friends join</strong><br>Each friend registers and completes verification.</li>
+        <li><strong>Track progress</strong><br>Watch verified referrals grow towards your goal of <strong>10</strong>.</li>
+        <li><strong>Earn rewards</strong><br>Qualifying milestones can earn promotional recharge rewards – up to <strong>10 rewards per account</strong>.</li>
+      </ol>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-label="Example progress bar, 0 of 10"><span></span></div>
+      <p style="font-size:.85rem;color:var(--muted)">Illustration only – your real progress will be shown after login.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/login">Login to start referring</a><a class="btn btn-outline" href="#/register">Create account</a></div>
+    </div>
+    <div class="panel"><h2>Clear conditions</h2>
+      <ul><li>No deposit or purchase is required from the people you refer.</li><li>Rewards come from a separate promotional budget – never from other users’ money.</li><li>Self-referrals, duplicate or fake accounts and bots do not count.</li><li>Rule details are configured by ZERO RECHARGE and listed in the <a href="#/referral-terms">Referral Programme Terms</a>.</li></ul>
+    </div>`,
+  }),
+};
+
+export const offers = {
+  title: 'Special Offers',
+  render: () => shell({
+    title: 'Special Offers', subtitle: 'Promotions, coupons and campaigns.', crumb: 'Offers', path: '/offers',
+    body: `<div class="cards-2">
+      ${cardLink('gift', 'First Recharge Free', 'A promotional first recharge for eligible new users.', '/first-recharge')}
+      ${cardLink('share', 'Refer & Earn', 'Invite friends and earn promotional recharge rewards.', '/referral')}
+      ${cardLink('tag', 'Coupons', 'Coupon codes will be listed here when available.', '/coupons')}
+      ${cardLink('star', 'Promotional Campaigns', 'Seasonal and partner campaigns.', '/offers/campaigns')}
+    </div>
+    <p style="margin-top:18px;font-size:.9rem;color:var(--muted)">All offers are subject to the <a href="#/promotional-offer-terms">Promotional Offer Terms</a>.</p>`,
+  }),
+};
+
+export const coupons = {
+  title: 'Coupons',
+  render: () => shell({
+    title: 'Coupons', subtitle: 'Coupon codes you can apply on eligible services.', crumb: 'Coupons', path: '/coupons',
+    body: statePage({ ico: 'tag', heading: 'No active coupons right now', text: 'When coupons are available they will appear here with their conditions and expiry dates.', actions: [{ label: 'See special offers', to: '/offers' }] }),
+  }),
+};
+
+export const campaigns = {
+  title: 'Promotional Campaigns',
+  render: () => shell({
+    title: 'Promotional Campaigns', subtitle: 'Seasonal and partner campaigns.', crumb: 'Offers / Campaigns', path: '/offers/campaigns',
+    body: statePage({ ico: 'star', heading: 'No campaigns running yet', text: 'Campaigns will be announced here before they start, together with their terms.', actions: [{ label: 'See special offers', to: '/offers' }] }),
+  }),
+};
+
+const FAQ = [
+  ['Is ZERO RECHARGE live?', 'Not yet for real money. The platform is in test mode, so no real recharge, payment or booking is processed. We will announce clearly when services go live.'],
+  ['How does First Recharge Free work?', 'Eligible new users who register and verify their account can receive a promotional first recharge. Conditions are explained on the <a href="#/first-recharge">First Recharge Free</a> page.'],
+  ['Do I have to deposit money to earn referral rewards?', 'No. Neither you nor the people you refer have to deposit money for you to earn a reward. See the <a href="#/referral-terms">Referral Programme Terms</a>.'],
+  ['How will I know if my recharge worked?', 'Every order will show a status – Pending, Successful, Failed, Refund Pending or Refunded – and "Successful" will be shown only after the provider confirms it.'],
+  ['What happens if a payment fails?', 'Please read the <a href="#/refund-policy">Refund Policy</a>. Failed transactions are refunded as described there.'],
+  ['How can I reach support?', 'Use the <a href="#/support/contact">Contact Us</a> page. After accounts launch you can also raise a support ticket and track it.'],
+];
+
+export const help = {
+  title: 'Help Center',
+  render: () => shell({
+    title: 'Help Center', subtitle: 'Answers to common questions.', crumb: 'Support', path: '/support',
+    body: `<div class="panel"><h2>Frequently asked questions</h2>${FAQ.map(([q, a]) => `<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+    <div class="cards-2">
+      ${cardLink('headset', 'Contact Us', 'See how to reach us.', '/support/contact')}
+      ${cardLink('ticket', 'Raise a Support Ticket', 'Log in to create and follow a ticket.', '/support/new-ticket')}
+    </div>`,
+  }),
+};
+
+export const contact = {
+  title: 'Contact Us',
+  render: () => {
+    const c = CONFIG.contact;
+    const rows = [];
+    if (c.email) rows.push(['Email', `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`]);
+    if (c.phone) rows.push(['Phone', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`]);
+    if (c.address) rows.push(['Address', esc(c.address)]);
+    if (c.supportHours) rows.push(['Support hours', esc(c.supportHours)]);
+    return shell({
+      title: 'Contact Us', subtitle: 'We are happy to help.', crumb: 'Support / Contact', path: '/support/contact',
+      body: `<div class="panel"><h2>Contact details</h2>
+        ${rows.length ? `<dl class="kv">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : notice('info', 'Official contact details will be published here soon. Until then, please use the <a href="#/support">Help Center</a>.')}
+      </div>
+      <div class="panel"><h2>Need help with an order?</h2><p>After you log in, you can raise a support ticket and follow its progress.</p><a class="btn btn-primary" href="#/support/new-ticket">Raise a support ticket</a></div>`,
+    });
+  },
+};
+
+export const comingServices = {
+  title: 'More Services',
+  render: () => shell({
+    title: 'More Services Coming Soon', subtitle: 'ZERO RECHARGE is built to grow.', crumb: 'Services',
+    body: statePage({ ico: 'plus', heading: 'New services are on the way', text: 'We plan to add more digital services over time. Meanwhile, explore everything that is already designed.', actions: [{ label: 'Mobile Recharge', to: '/recharge/mobile' }, { label: 'Back to Home', to: '/', kind: 'btn-outline' }] }),
+  }),
+};
+
+export const notFound = {
+  title: 'Page not found',
+  render: () => shell({
+    title: 'Page not found', subtitle: 'That address does not exist.',
+    body: statePage({ ico: 'info', heading: 'We could not find this page', text: 'Check the address, or go back to the home page.', actions: [{ label: 'Back to Home', to: '/' }, { label: 'Help Center', to: '/support', kind: 'btn-outline' }] }),
+  }),
+};
