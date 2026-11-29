@@ -1,6 +1,9 @@
 import { CONFIG } from '../config.js';
 import { icon } from '../icons.js';
 import { shell, notice, statePage, esc } from './shared.js';
+import { db } from '../api.js';
+import { ready, isLoggedIn } from '../store.js';
+import { fmtDate } from '../util.js';
 
 const cardLink = (ic, title, text, to) =>
   `<a class="mini-card" href="#${to}"><span class="ico">${icon(ic)}</span><span><h3>${title}</h3><p>${text}</p></span></a>`;
@@ -29,10 +32,13 @@ export const firstRecharge = {
 
 export const referral = {
   title: 'Refer & Earn',
-  render: () => shell({
+  async render() { await ready; return referralView(isLoggedIn()); },
+};
+
+const referralView = (loggedIn) => shell({
     title: 'Refer & Earn', subtitle: 'Invite friends and earn promotional recharge rewards.', crumb: 'Refer & Earn', path: '/referral',
     body: `
-    ${notice('info', 'Your personal referral code, link and progress appear here after you log in. Accounts open in the next release.')}
+    ${loggedIn ? notice('ok', 'You are logged in – <a href="#/referral/code">get your referral link</a> or <a href="#/referral/progress">see your progress</a>.') : notice('info', 'Log in to get your personal referral code and link.')}
     <div class="panel"><h2>The idea</h2>
       <ol class="steps">
         <li><strong>Share</strong><br>Get your unique code and link from your referral page.</li>
@@ -41,14 +47,13 @@ export const referral = {
         <li><strong>Earn rewards</strong><br>Qualifying milestones can earn promotional recharge rewards – up to <strong>10 rewards per account</strong>.</li>
       </ol>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-label="Example progress bar, 0 of 10"><span></span></div>
-      <p style="font-size:.85rem;color:var(--muted)">Illustration only – your real progress will be shown after login.</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/login">Login to start referring</a><a class="btn btn-outline" href="#/register">Create account</a></div>
+      <p style="font-size:.85rem;color:var(--muted)">Illustration only – your real progress is on your <a href="#/referral/progress">progress page</a>.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">${loggedIn ? '<a class="btn btn-primary" href="#/referral/code">Get my referral link</a>' : '<a class="btn btn-primary" href="#/login?next=/referral/code">Login to start referring</a><a class="btn btn-outline" href="#/register">Create account</a>'}</div>
     </div>
     <div class="panel"><h2>Clear conditions</h2>
       <ul><li>No deposit or purchase is required from the people you refer.</li><li>Rewards come from a separate promotional budget – never from other users’ money.</li><li>Self-referrals, duplicate or fake accounts and bots do not count.</li><li>Rule details are configured by ZERO RECHARGE and listed in the <a href="#/referral-terms">Referral Programme Terms</a>.</li></ul>
     </div>`,
-  }),
-};
+  });
 
 export const offers = {
   title: 'Special Offers',
@@ -66,10 +71,17 @@ export const offers = {
 
 export const coupons = {
   title: 'Coupons',
-  render: () => shell({
-    title: 'Coupons', subtitle: 'Coupon codes you can apply on eligible services.', crumb: 'Coupons', path: '/coupons',
-    body: statePage({ ico: 'tag', heading: 'No active coupons right now', text: 'When coupons are available they will appear here with their conditions and expiry dates.', actions: [{ label: 'See special offers', to: '/offers' }] }),
-  }),
+  async render() {
+    let rows = null;
+    try { rows = await db.select('coupons', { order: 'created_at.desc' }); } catch { rows = null; }
+    const body = rows === null
+      ? statePage({ ico: 'tag', heading: 'Coupons could not be loaded', text: 'Please check your connection and try again.', actions: [{ label: 'See special offers', to: '/offers' }] })
+      : rows.length === 0
+        ? statePage({ ico: 'tag', heading: 'No active coupons right now', text: 'When coupons are available they will appear here with their conditions and expiry dates.', actions: [{ label: 'See special offers', to: '/offers' }] })
+        : `<div class="cards-2">${rows.map((c) => `<div class="mini-card"><span class="ico">${icon('tag')}</span><span><h3>${esc(c.title)} ${c.discount_label ? `<span class="badge badge-ok">${esc(c.discount_label)}</span>` : ''}</h3><p>${esc(c.description)}</p><p><code>${esc(c.code)}</code> · ${c.valid_until ? 'valid until ' + esc(fmtDate(c.valid_until)) : 'no expiry'}</p></span></div>`).join('')}</div>
+           <p style="margin-top:14px;font-size:.88rem;color:var(--muted)">Coupon codes are listed for information. Automatic redemption at checkout is not available yet.</p>`;
+    return shell({ title: 'Coupons', subtitle: 'Coupon codes you can use on eligible services.', crumb: 'Coupons', path: '/coupons', body });
+  },
 };
 
 export const campaigns = {
@@ -109,7 +121,7 @@ export const contact = {
     if (c.email) rows.push(['Email', `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`]);
     if (c.phone) rows.push(['Phone', `<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a>`]);
     if (c.address) rows.push(['Address', esc(c.address)]);
-    if (c.supportHours) rows.push(['Support hours', esc(c.supportHours)]);
+    if (c.hours) rows.push(['Support hours', esc(c.hours)]);
     return shell({
       title: 'Contact Us', subtitle: 'We are happy to help.', crumb: 'Support / Contact', path: '/support/contact',
       body: `<div class="panel"><h2>Contact details</h2>

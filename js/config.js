@@ -1,6 +1,7 @@
-// ZERO RECHARGE – site settings.
-// Change values here; no other file needs editing for contact details or social links.
-// Leave a value as '' (empty) and it will simply not be shown on the website.
+// ZERO RECHARGE – site defaults.
+// Most of these are now managed from the Admin Panel (stored in the database as site settings);
+// the values below are only the fallback used when the database cannot be reached.
+// Never put a secret key in this file – it is public. Only the public anon key belongs here.
 
 export const CONFIG = {
   brand: {
@@ -10,29 +11,37 @@ export const CONFIG = {
     description:
       'ZERO RECHARGE is a digital services platform for mobile recharge, bill payments and ticket bookings. The platform is currently in test mode.',
   },
-
-  // While true, a notice bar tells visitors that nothing real is processed yet.
-  testMode: true,
-
-  contact: {
-    email: '',        // e.g. 'support@yourdomain.com'
-    phone: '',        // e.g. '+91 00000 00000'
-    address: '',      // office / registered address
-    supportHours: '', // e.g. 'Mon–Sat, 10:00–18:00'
+  hero: {
+    heading: 'First Recharge',
+    highlight: 'Free!',
+    subheading: 'Recharge, Pay & Book – All in One Place.',
+    cta: 'Join Now & Get Your First Free Recharge!',
+    note: '*Terms and conditions apply.',
   },
+  testbar: { enabled: true, text: 'demo platform only. No real recharge, payment or booking is processed yet.' },
+  contact: { email: '', phone: '', address: '', hours: '' },
+  social: { Facebook: '', YouTube: '', Telegram: '', Instagram: '' },
+  services: [
+    { key: 'mobile', enabled: true }, { key: 'dth', enabled: true }, { key: 'electricity', enabled: true },
+    { key: 'water', enabled: true }, { key: 'movie', enabled: true }, { key: 'bus', enabled: true },
+    { key: 'train', enabled: true }, { key: 'more', enabled: true },
+  ],
 
-  // Full URLs only, e.g. 'https://facebook.com/yourpage'. Empty = hidden.
-  social: {
-    Facebook: '',
-    YouTube: '',
-    Telegram: '',
-    Instagram: '',
-  },
-
-  // Filled in during Phase 2 (Supabase). The anon/publishable key is safe to be public;
-  // NEVER put the service-role key here.
+  // Public values – safe to be visible in the browser.
   supabase: {
-    url: '',
-    anonKey: '',
+    url: 'https://vkfgdyjktdeiwrgmawja.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZrZmdkeWprdGRlaXdyZ21hd2phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjQzNjIsImV4cCI6MjExMTQ0MDM2Mn0.hiuWeSfWcQ4I5-m7Rnc5hVmCJAf9i8lj6FfHAs3ijjM',
   },
 };
+
+// Merge settings loaded from the database over the defaults above.
+export function applySettings(s) {
+  if (!s) return;
+  const merge = (k, target) => { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k])) Object.assign(target, s[k]); };
+  merge('site.brand', CONFIG.brand);
+  merge('site.hero', CONFIG.hero);
+  merge('site.testbar', CONFIG.testbar);
+  merge('site.contact', CONFIG.contact);
+  merge('site.social', CONFIG.social);
+  if (Array.isArray(s['site.services'])) CONFIG.services = s['site.services'];
+}

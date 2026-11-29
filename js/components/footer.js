@@ -14,7 +14,7 @@ function contactBlock() {
   if (c.email) rows.push(`<li>${icon('mail')}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>`);
   if (c.phone) rows.push(`<li>${icon('phone')}<a href="tel:${esc(c.phone.replace(/\s/g, ''))}">${esc(c.phone)}</a></li>`);
   if (c.address) rows.push(`<li>${icon('pin')}<span>${esc(c.address)}</span></li>`);
-  if (c.supportHours) rows.push(`<li>${icon('clock')}<span>${esc(c.supportHours)}</span></li>`);
+  if (c.hours) rows.push(`<li>${icon('clock')}<span>${esc(c.hours)}</span></li>`);
   if (!rows.length) rows.push(`<li>${icon('info')}<span>Contact details will be published here soon.</span></li>`);
   rows.push(`<li>${icon('headset')}<a href="#/support/contact">Contact Us page</a></li>`);
 

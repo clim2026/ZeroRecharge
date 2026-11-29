@@ -1,6 +1,8 @@
 import { icon } from '../icons.js';
+import { CONFIG } from '../config.js';
+import { esc } from '../util.js';
 
-const SERVICES = [
+export const SERVICES = [
   ['Mobile Recharge', '/recharge/mobile', 'phone', '#12a150', '#e3f7ec'],
   ['DTH Recharge', '/recharge/dth', 'dish', '#1e6bff', '#e8f0ff'],
   ['Electricity Bill Payment', '/recharge/electricity', 'bolt', '#f08a00', '#fff1d6'],
@@ -38,21 +40,23 @@ const walletArt = `<svg viewBox="0 0 200 190" role="img" aria-label="Secure wall
 export const home = {
   title: 'Recharge, Pay & Book',
   render() {
-    const services = SERVICES.map(([label, path, ic, c, tint]) =>
-      `<a class="service-card" href="#${path}" style="--c:${c};--tint:${tint}"><span class="ico">${icon(ic)}</span><span>${label}</span></a>`).join('');
+    const KEYS = ['mobile', 'dth', 'electricity', 'water', 'movie', 'bus', 'train', 'more'];
+    const off = new Set(CONFIG.services.filter((x) => x.enabled === false).map((x) => x.key));
+    const services = SERVICES.filter((_, i) => !off.has(KEYS[i])).map(([label, path, ic, c, tint]) =>
+      `<a class="service-card tilt" href="#${path}" style="--c:${c};--tint:${tint}"><span class="ico">${icon(ic)}</span><span>${label}</span></a>`).join('');
     const why = WHY.map(([label, ic, c, sub, path]) =>
-      `<a class="why-card" href="#${path}" style="--c:${c};text-decoration:none">${icon(ic)}<span>${label}</span><small>${sub}</small></a>`).join('');
+      `<a class="why-card tilt" href="#${path}" style="--c:${c};text-decoration:none">${icon(ic)}<span>${label}</span><small>${sub}</small></a>`).join('');
     return `
     <div class="container hero-wrap">
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero-copy">
           <div class="hero-pill">${icon('crown')} ZERO RECHARGE</div>
-          <h1 id="heroTitle">First Recharge <span class="free">Free!</span></h1>
-          <p class="hero-sub">Recharge, Pay &amp; Book – All in One Place.</p>
-          <a class="btn btn-yellow" href="#/first-recharge">Join Now &amp; Get Your First Free Recharge! ${icon('arrow')}</a>
-          <p class="hero-note">*Terms and conditions apply.</p>
+          <h1 id="heroTitle">${esc(CONFIG.hero.heading)} <span class="free">${esc(CONFIG.hero.highlight)}</span></h1>
+          <p class="hero-sub">${esc(CONFIG.hero.subheading)}</p>
+          <a class="btn btn-yellow" href="#/first-recharge">${esc(CONFIG.hero.cta)} ${icon('arrow')}</a>
+          <p class="hero-note">${esc(CONFIG.hero.note)}</p>
         </div>
-        <div class="hero-art">
+        <div class="hero-art"><span class="coin coin-1" aria-hidden="true"></span><span class="coin coin-2" aria-hidden="true"></span><span class="coin coin-3" aria-hidden="true"></span>
           <img src="assets/img/hero-person.png" alt="Smiling woman holding a phone with the ZERO RECHARGE app and pointing at a gift box" width="1038" height="918" fetchpriority="high">
           <div class="hero-badge">${icon('shield')}<span>Security-first<br>platform</span></div>
         </div>
@@ -65,7 +69,7 @@ export const home = {
     </div></section>
 
     <div class="container promo-grid">
-      <section class="promo promo-refer" aria-labelledby="referTitle">
+      <section class="promo promo-refer tilt" aria-labelledby="referTitle">
         <div>
           <h2 id="referTitle">Refer &amp; Earn</h2>
           <p>Invite Friends &amp; Get Promotional Recharge Rewards!</p>
@@ -73,7 +77,7 @@ export const home = {
         </div>
         <div class="promo-art">${referArt}</div>
       </section>
-      <section class="promo promo-wallet" aria-labelledby="walletTitle">
+      <section class="promo promo-wallet tilt" aria-labelledby="walletTitle">
         <div>
           <h2 id="walletTitle">Your Wallet,<br>Our Priority</h2>
           <p>Secure, Fast &amp; Reliable Transactions.</p>
