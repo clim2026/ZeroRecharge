@@ -3,7 +3,7 @@ import { state } from '../store.js';
 import { refresh } from '../router.js';
 import { esc, rupees, fmtDate, friendlyError } from '../util.js';
 import { superShell, statCard, statusBadge, table, msg } from './layout.js';
-import { providers, superWallet } from './providers.js';
+import { providers, superWallet, superWithdrawals } from './providers.js';
 
 // Super Admin: roles, permissions, system switches, logs. UI is a convenience only –
 // every action below is re-checked inside the database function (is_super_admin()).
@@ -105,6 +105,7 @@ export const permissionsPage = {
 
 // ------------------------------------------------------------ System settings
 const SWITCHES = [
+  ['system.withdrawals_enabled', 'Customer withdrawals to bank', 'Lets customers request money back to their bank. Works only in LIVE mode. You pay each request yourself and record the bank reference (Super Admin → Withdrawals). Turn on only after your legal and RBI requirements are met.'],
   ['system.recharge_enabled', 'Recharge orders', 'Allows customers to place recharge orders. Needs a recharge provider connector (API Connectors).'],
 ];
 
@@ -190,6 +191,6 @@ export const backups = {
 
 export const superRoutes = {
   '/super-admin': superHome, '/super-admin/admin-management': adminManagement, '/super-admin/permissions': permissionsPage,
-  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/wallet': superWallet, '/super-admin/security': security,
+  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/wallet': superWallet, '/super-admin/withdrawals': superWithdrawals, '/super-admin/security': security,
   '/super-admin/audit-logs': auditLogs, '/super-admin/backups': backups,
 };

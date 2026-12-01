@@ -173,3 +173,30 @@ export const superWallet = {
     });
   },
 };
+
+// ------------------------------------------------------------ Withdrawals (Super Admin pays, then records the bank reference)
+export const superWithdrawals = {
+  title: 'Withdrawals', guard: 'super',
+  async render() {
+    const rows = await db.select('withdrawal_requests', { order: 'created_at.desc', limit: 100 });
+    const open = rows.filter((r) => r.status === 'requested');
+    return superShell({
+      title: 'Withdrawals', subtitle: 'Customer requests to move wallet money to a bank account.', active: '/super-admin/withdrawals',
+      body: `<div id="formMsg" aria-live="polite"></div>
+      <div class="panel"><h2>How it works</h2><ol><li>The amount is already held from the customer's wallet.</li><li>Check the bank details, pay the customer yourself from your bank or gateway dashboard, then click <strong>Mark paid</strong> and enter the bank reference (UTR).</li><li>If you cannot pay, click <strong>Reject</strong> with a reason and the money returns to the wallet.</li></ol>
+      <p class="hint">Bank details are private: only you and the customer can see them. Pay only to the account holder named by the customer.</p></div>
+      <div class="panel"><h2>Waiting for payment (${open.length})</h2>${table(['Date', 'Amount', 'Holder', 'Account', 'IFSC', 'Action'], open.map((r) => [esc(fmtDate(r.created_at)), rupees(r.amount_paise), esc(r.holder_name), `<code>${esc(r.account_number)}</code>`, `<code>${esc(r.ifsc)}</code>`, `<button class="btn btn-primary btn-small" data-wd="${esc(r.id)}" data-out="paid">Mark paid</button> <button class="btn btn-outline btn-small" data-wd="${esc(r.id)}" data-out="rejected">Reject</button>`]), 'No requests waiting.')}</div>
+      <div class="panel"><h2>History</h2>${table(['Date', 'Amount', 'Holder', 'Status', 'Reference / reason'], rows.filter((r) => r.status !== 'requested').map((r) => [esc(fmtDate(r.created_at)), rupees(r.amount_paise), esc(r.holder_name), statusBadge(r.status === 'paid' ? 'successful' : r.status === 'rejected' ? 'failed' : 'closed') + ' ' + esc(r.status), esc(r.payout_ref || r.note || '')]), 'Nothing yet.')}</div>`,
+    });
+  },
+  mount(root) {
+    const out = root.querySelector('#formMsg');
+    root.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-wd]'); if (!b) return;
+      const paid = b.dataset.out === 'paid';
+      const v = prompt(paid ? 'Bank reference (UTR) of your payment:' : 'Reason for rejecting (shown to the customer):'); if (v === null) return;
+      try { await db.rpc('admin_resolve_withdrawal', { p_id: b.dataset.wd, p_outcome: b.dataset.out, p_ref: paid ? v : null, p_reason: paid ? null : v }); refresh(); }
+      catch (err) { out.innerHTML = msg('err', friendlyError(err)); }
+    });
+  },
+};

@@ -34,6 +34,7 @@ const SUPER_NAV = [
   ['Permissions', '/super-admin/permissions', 'lock'],
   ['System Settings', '/super-admin/system-settings', 'settings'],
   ['Platform Wallet', '/super-admin/wallet', 'wallet'],
+  ['Withdrawals', '/super-admin/withdrawals', 'list'],
   ['API Connectors', '/super-admin/providers', 'bolt'],
   ['Security', '/super-admin/security', 'shield'],
   ['Audit Logs', '/super-admin/audit-logs', 'list'],

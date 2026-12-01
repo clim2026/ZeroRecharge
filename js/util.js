@@ -37,6 +37,9 @@ export function uuid() {
 
 // Database error codes (raised by our SQL functions) -> plain words for people.
 const ERRORS = {
+  withdrawals_disabled: 'Withdrawals are not switched on yet.',
+  not_open: 'This withdrawal is already finished.',
+  invalid_ref: 'Enter the bank payment reference (UTR), at least 6 characters.',
   payments_not_available: 'Adding money is not switched on yet.',
   payment_not_available: 'Adding money is not switched on yet.',
   recharge_not_available: 'This recharge service is not switched on yet.',

@@ -36,6 +36,7 @@ export function registerAllRoutes() {
   addRoute('/wallet/transactions', c.walletTransactions);
   addRoute('/wallet/payments', c.walletPayments);
   addRoute('/wallet/refunds', c.walletRefunds);
+  addRoute('/wallet/withdraw', c.withdraw);
   addRoute('/wallet/rewards', c.walletRewards);
   addRoute('/referral/code', c.referralCode);
   addRoute('/referral/progress', c.referralProgress);

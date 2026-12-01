@@ -69,6 +69,7 @@ export const walletHome = {
       <div class="cards-2">
         <a class="mini-card" href="#/wallet/transactions"><span class="ico">${icon('list')}</span><span><h3>Transaction History</h3><p>Every credit and debit.</p></span></a>
         <a class="mini-card" href="#/wallet/payments"><span class="ico">${icon('wallet')}</span><span><h3>Payment History</h3><p>Money you added.</p></span></a>
+        <a class="mini-card" href="#/wallet/withdraw"><span class="ico">${icon('wallet')}</span><span><h3>Withdraw to Bank</h3><p>Request money back to your bank account.</p></span></a>
         <a class="mini-card" href="#/wallet/refunds"><span class="ico">${icon('refresh')}</span><span><h3>Refund History</h3><p>Reversals for failed recharges.</p></span></a>
         <a class="mini-card" href="#/wallet/rewards"><span class="ico">${icon('gift')}</span><span><h3>Promotional Rewards</h3><p>Rewards credited to you.</p></span></a>
       </div>`,
@@ -76,7 +77,7 @@ export const walletHome = {
   },
 };
 
-const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', admin_adjustment: 'Adjustment' };
+const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', withdrawal_hold: 'Withdrawal (requested)', withdrawal_release: 'Withdrawal returned', admin_adjustment: 'Adjustment' };
 
 function ledgerTable(rows) {
   return table(['Date', 'Type', 'Amount', 'Balance after', 'Status', 'Reference'],
@@ -396,3 +397,48 @@ export const myTickets = {
   },
 };
 
+
+// ---------------------------------------------------------------- Withdraw (manual payout, approved by the site owner)
+const WD_STATUS = { requested: 'pending', paid: 'successful', rejected: 'failed', cancelled: 'closed' };
+export const withdraw = {
+  title: 'Withdraw to Bank', guard: 'auth',
+  async render() {
+    const [bal, opt, rows] = await Promise.all([wallet(), db.rpc('payment_options').catch(() => ({ live: false })), db.select('withdrawal_requests', { order: 'created_at.desc', limit: 20, user_id: `eq.${uid()}` })]);
+    const open = rows.find((r) => r.status === 'requested');
+    return userShell({
+      title: 'Withdraw to Bank', subtitle: 'Send wallet money back to your bank account.', active: '/wallet',
+      body: `${opt.live ? '' : '<div class="notice notice-warn" role="note"><strong>TEST MODE.</strong> Withdrawals work only with real money after the platform goes live.</div>'}
+      <form class="panel" id="wdForm" novalidate>
+        <p>Available balance: <strong>${rupees(bal)}</strong></p>
+        ${open ? `<div class="notice notice-info" role="note">You already have a withdrawal request for <strong>${rupees(open.amount_paise)}</strong> waiting for payment. You can cancel it below.</div>` : `
+        <div class="field"><label for="wdAmt">Amount (₹100 – ₹50,000)</label><input id="wdAmt" name="amt" inputmode="decimal" required></div>
+        <div class="field"><label for="wdName">Account holder name</label><input id="wdName" name="holder" maxlength="80" autocomplete="off" required></div>
+        <div class="field"><label for="wdAcc">Bank account number</label><input id="wdAcc" name="acc" inputmode="numeric" maxlength="20" autocomplete="off" required></div>
+        <div class="field"><label for="wdIfsc">IFSC code</label><input id="wdIfsc" name="ifsc" maxlength="11" autocomplete="off" style="text-transform:uppercase" required></div>
+        <p class="hint">The amount is held from your wallet at once. It is paid to your bank after the site owner approves it, or returned to your wallet if the request is rejected or cancelled. Only your own bank account may be used.</p>
+        <div id="formMsg" aria-live="polite"></div>
+        <button class="btn btn-primary" type="submit">Request withdrawal</button>`}
+        ${open ? '<div id="formMsg" aria-live="polite"></div>' : ''}
+      </form>
+      <div class="panel"><h2>Your withdrawal requests</h2>${table(['Date', 'Amount', 'Bank', 'Status', 'Reference / note', ''], rows.map((r) => [esc(fmtDate(r.created_at)), rupees(r.amount_paise), `${esc(r.holder_name)} ••••${esc(r.account_number.slice(-4))}`, statusBadge(WD_STATUS[r.status] || r.status) + ' ' + esc(r.status), esc(r.payout_ref || r.note || ''), r.status === 'requested' ? `<button class="btn btn-outline btn-small" data-cancel="${esc(r.id)}">Cancel</button>` : '']), 'No withdrawal requests yet.')}</div>`,
+    });
+  },
+  mount(root) {
+    const out = root.querySelector('#formMsg'); const form = root.querySelector('#wdForm'); let key = uuid();
+    root.querySelectorAll('[data-cancel]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Cancel this withdrawal? The money returns to your wallet.')) return;
+      try { await db.rpc('cancel_withdrawal', { p_id: b.dataset.cancel }); refresh(); } catch (e) { out.innerHTML = msg('err', friendlyError(e)); }
+    }));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const paise = toPaise(form.amt.value); const holder = form.holder.value.trim(); const acc = form.acc.value.trim(); const ifsc = form.ifsc.value.trim().toUpperCase();
+      if (!paise || paise < 10000 || paise > 5000000) return void (out.innerHTML = msg('err', 'Amount must be between ₹100 and ₹50,000.'));
+      if (holder.length < 2) return void (out.innerHTML = msg('err', 'Enter the account holder name.'));
+      if (!/^[0-9]{6,20}$/.test(acc)) return void (out.innerHTML = msg('err', 'Enter a valid account number (digits only).'));
+      if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return void (out.innerHTML = msg('err', 'Enter a valid IFSC code, for example HDFC0001234.'));
+      if (!confirm(`Withdraw ${rupees(paise)} to account ending ${acc.slice(-4)}?`)) return;
+      try { await db.rpc('request_withdrawal', { p_amount_paise: paise, p_holder: holder, p_account: acc, p_ifsc: ifsc, p_key: key }); key = uuid(); out.innerHTML = msg('ok', 'Request sent. It will be paid after approval.'); setTimeout(refresh, 900); }
+      catch (err) { out.innerHTML = msg('err', friendlyError(err)); }
+    });
+  },
+};
