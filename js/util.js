@@ -37,6 +37,14 @@ export function uuid() {
 
 // Database error codes (raised by our SQL functions) -> plain words for people.
 const ERRORS = {
+  payments_not_available: 'Adding money is not switched on yet.',
+  payment_not_available: 'Adding money is not switched on yet.',
+  recharge_not_available: 'This recharge service is not switched on yet.',
+  insufficient_balance: 'Not enough balance in your wallet.',
+  invalid_amount: 'Please enter a valid amount.',
+  order_not_found: 'Order not found.',
+  provider_unavailable: 'The provider could not be reached. Please try again shortly.',
+  rate_limited: 'Too many attempts. Please wait a minute and try again.',
   not_authenticated: 'Please log in first.',
   account_suspended: 'This account is suspended. Please contact support.',
   recharge_disabled: 'Recharge is switched off right now.',

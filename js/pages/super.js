@@ -3,6 +3,7 @@ import { state } from '../store.js';
 import { refresh } from '../router.js';
 import { esc, rupees, fmtDate, friendlyError } from '../util.js';
 import { superShell, statCard, statusBadge, table, msg } from './layout.js';
+import { providers, superWallet } from './providers.js';
 
 // Super Admin: roles, permissions, system switches, logs. UI is a convenience only –
 // every action below is re-checked inside the database function (is_super_admin()).
@@ -33,11 +34,10 @@ export const superHome = {
     const flag = (k) => settings.find((x) => x.key === k)?.value === true;
     return superShell({
       title: 'Super Admin Control', subtitle: 'Full platform oversight.', active: '/super-admin',
-      body: `<div class="stats">${statCard('Users', s.users, '', 'user')}${statCard('Wallet liability', rupees(s.wallet_liability_paise), 'test money', 'wallet')}${statCard('Credits', rupees(s.credits_paise), '', 'plus')}${statCard('Debits', rupees(s.debits_paise), '', 'chart')}</div>
+      body: `<div class="stats">${statCard('Users', s.users, '', 'user')}${statCard('Wallet liability', rupees(s.wallet_liability_paise), '<a href="#/super-admin/wallet">Platform wallet</a>', 'wallet')}${statCard('Credits', rupees(s.credits_paise), '', 'plus')}${statCard('Debits', rupees(s.debits_paise), '', 'chart')}</div>
       <div class="panel"><h2>System switches</h2><dl class="kv">
-        <div><dt>Test wallet</dt><dd>${flag('system.sandbox_wallet_enabled') ? statusBadge('active') : statusBadge('closed')}</dd></div>
-        <div><dt>Recharge</dt><dd>${flag('system.recharge_enabled') ? statusBadge('active') : statusBadge('closed')}</dd></div>
-        <div><dt>Real online payments</dt><dd>${flag('system.real_payments_enabled') ? statusBadge('active') : statusBadge('closed')}</dd></div></dl>
+        <div><dt>Platform mode</dt><dd>${flag('system.real_payments_enabled') ? statusBadge('active') + ' LIVE' : 'TEST'}</dd></div>
+        <div><dt>Recharge</dt><dd>${flag('system.recharge_enabled') ? statusBadge('active') : statusBadge('closed')}</dd></div></dl>
         <a class="btn btn-outline btn-small" href="#/super-admin/system-settings">Change switches</a></div>
       <div class="panel"><h2>Latest audit entries</h2>${table(['When', 'Action', 'Target'], audit.map((a) => [esc(fmtDate(a.created_at)), esc(a.action), `<code>${esc(String(a.target || '').slice(0, 24))}</code>`]), 'No audit entries yet.')}<a href="#/super-admin/audit-logs">All audit logs</a></div>`,
     });
@@ -105,10 +105,9 @@ export const permissionsPage = {
 
 // ------------------------------------------------------------ System settings
 const SWITCHES = [
-  ['system.sandbox_wallet_enabled', 'Test wallet top-ups', 'Lets customers add simulated test money. Turn off before real money is introduced.'],
-  ['system.recharge_enabled', 'Recharge orders', 'Allows customers to place recharge orders (sandbox provider).'],
-  ['system.real_payments_enabled', 'Real online payments', 'DANGER: allows the payment gateway to credit real money. Keep OFF until your merchant account, KYC and wallet compliance are approved.'],
+  ['system.recharge_enabled', 'Recharge orders', 'Allows customers to place recharge orders. Needs a recharge provider connector (API Connectors).'],
 ];
+
 
 export const systemSettings = {
   title: 'System Settings', ...gate,
@@ -117,31 +116,17 @@ export const systemSettings = {
     const val = (k) => rows.find((r) => r.key === k)?.value === true;
     return superShell({
       title: 'System Settings', subtitle: 'Sensitive switches. Every change is written to the audit log.', active: '/super-admin/system-settings',
-      body: `<div id="formMsg" aria-live="polite"></div>${SWITCHES.map(([k, t, d]) => `<div class="panel switch ${k.endsWith('real_payments_enabled') ? 'danger' : ''}"><div><h2>${esc(t)}</h2><p>${esc(d)}</p></div><button class="btn ${val(k) ? 'btn-yellow' : 'btn-outline'}" data-key="${k}" data-to="${!val(k)}">${val(k) ? 'ON – turn off' : 'OFF – turn on'}</button></div>`).join('')}`,
+      body: `<div id="formMsg" aria-live="polite"></div><div class="notice notice-info" role="note">Real payments are switched on only from <a href="#/super-admin/providers">API Connectors → Go live</a>, which also clears leftover test money safely.</div>${SWITCHES.map(([k, t, d]) => `<div class="panel switch"><div><h2>${esc(t)}</h2><p>${esc(d)}</p></div><button class="btn ${val(k) ? 'btn-yellow' : 'btn-outline'}" data-key="${k}" data-to="${!val(k)}">${val(k) ? 'ON – turn off' : 'OFF – turn on'}</button></div>`).join('')}`,
     });
   },
   mount(root) {
     root.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-key]'); if (!b) return;
       const to = b.dataset.to === 'true';
-      if (b.dataset.key.endsWith('real_payments_enabled') && to && !confirm('Enable REAL payments? Only do this after your gateway and compliance approvals are complete.')) return;
       try { await db.rpc('admin_update_setting', { p_key: b.dataset.key, p_value: to }); refresh(); }
       catch (err) { root.querySelector('#formMsg').innerHTML = msg('err', friendlyError(err)); }
     });
   },
-};
-
-// ------------------------------------------------------------ API providers
-export const providers = {
-  title: 'API Providers', ...gate,
-  render: () => superShell({
-    title: 'API Provider Management', subtitle: 'Recharge and payment providers.', active: '/super-admin/providers',
-    body: `<div class="notice notice-warn" role="note"><strong>No live provider is connected.</strong> All recharges currently go to the built-in <strong>sandbox</strong>, which never contacts a real operator.</div>
-    <div class="panel"><h2>Current setup</h2><dl class="kv"><div><dt>Recharge provider</dt><dd>Sandbox (built-in)</dd></div><div><dt>Payment gateway</dt><dd>Razorpay adapter written, not connected</dd></div><div><dt>Mode</dt><dd>Test</dd></div></dl></div>
-    <div class="panel"><h2>Where credentials go</h2><p>API keys are <strong>never</strong> typed into this website or stored in the browser. They are stored as encrypted secrets on the server (Supabase Edge Function secrets) and used only by server code.</p>
-      <ul><li><code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code> – payment gateway</li><li>Recharge provider key / base URL – added when a provider is chosen and approved</li></ul></div>
-    <div class="panel"><h2>Before going live</h2><ol><li>Choose and onboard an authorised recharge / BBPS provider (business KYC needed).</li><li>Open an approved payment gateway merchant account.</li><li>Confirm wallet compliance with your legal / RBI adviser.</li><li>Add secrets, run sandbox tests, then switch on real payments in System Settings.</li></ol></div>`,
-  }),
 };
 
 // ------------------------------------------------------------ Security & logs
@@ -205,6 +190,6 @@ export const backups = {
 
 export const superRoutes = {
   '/super-admin': superHome, '/super-admin/admin-management': adminManagement, '/super-admin/permissions': permissionsPage,
-  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/security': security,
+  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/wallet': superWallet, '/super-admin/security': security,
   '/super-admin/audit-logs': auditLogs, '/super-admin/backups': backups,
 };

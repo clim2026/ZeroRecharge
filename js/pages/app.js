@@ -42,7 +42,7 @@ routes['/recharge'] = landing('/recharge', 'Recharge & Bill Payments', 'Mobile a
   ['bolt', 'Electricity Bill Payment', 'Coming soon.', '/recharge/electricity'],
   ['drop', 'Water Bill Payment', 'Coming soon.', '/recharge/water'],
   ['list', 'Recharge History', 'Your orders and their real status.', '/recharge/history'],
-], notice('warn', 'Recharges run in <strong>test mode</strong> – nothing real is sent to an operator yet.'));
+]);
 
 routes['/booking'] = landing('/booking', 'Ticket Booking', 'Movies, buses and trains.', [
   ['film', 'Movie Tickets', 'Coming soon.', '/booking/movie'],
@@ -54,8 +54,7 @@ routes['/booking'] = landing('/booking', 'Ticket Booking', 'Movies, buses and tr
 const publicWallet = {
   render: () => shell({
     title: 'Your Wallet, Our Priority', subtitle: 'Secure, Fast & Reliable Transactions.', crumb: 'Wallet', path: '/wallet',
-    body: `${notice('warn', '<strong>Test wallet only.</strong> Real deposits are not accepted yet. A real stored-value wallet needs the applicable regulatory authorisation or an authorised provider, and it will not be switched on without that.')}
-      <div class="cards-2">
+    body: `<div class="cards-2">
         <div class="mini-card tilt"><span class="ico">${icon('shield')}</span><span><h3>Protected balances</h3><p>Balances are changed only by trusted server logic – never by your browser.</p></span></div>
         <div class="mini-card tilt"><span class="ico">${icon('list')}</span><span><h3>Full history</h3><p>Transactions, payments, refunds and rewards in one place.</p></span></div>
       </div>

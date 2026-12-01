@@ -37,7 +37,7 @@ export const adminHome = {
       title: 'Admin Dashboard', subtitle: `Signed in as ${esc(state.profile?.email || '')} (${esc(state.role.replace('_', ' '))})`, active: '/admin',
       body: `<div class="stats">
         ${statCard('Total users', s.users, '', 'user')}
-        ${statCard('Wallet liability', rupees(s.wallet_liability_paise), 'owed to customers (test)', 'wallet')}
+        ${statCard('Wallet liability', rupees(s.wallet_liability_paise), 'owed to customers', 'wallet')}
         ${statCard('Total credits', rupees(s.credits_paise), '', 'plus')}
         ${statCard('Total debits', rupees(s.debits_paise), '', 'chart')}
         ${statCard('Recharge orders', total, `${rc.pending || 0} pending · ${rc.successful || 0} ok · ${rc.failed || 0} failed`, 'phone')}
@@ -105,15 +105,15 @@ export const adminRecharges = {
     const orders = await db.select('recharge_orders', { order: 'created_at.desc', limit: 200 });
     const nm = await names(orders.map((o) => o.user_id));
     return adminShell({
-      title: 'Recharges', subtitle: 'Monitor every order. Sandbox orders are resolved here in test mode.', active: '/admin/recharges',
+      title: 'Recharges', subtitle: 'Monitor every order. Test orders are resolved here; real orders are handled in Super Admin → API Connectors.', active: '/admin/recharges',
       body: `<div class="panel"><div id="formMsg" aria-live="polite"></div>${table(['Date', 'User', 'Service', 'Number / ID', 'Operator', 'Amount', 'Status', 'Action'], orders.map((o) => [esc(fmtDate(o.created_at)), who(nm, o.user_id), esc(o.service.replace(/_/g, ' ')), esc(o.target), esc(o.operator), rupees(o.amount_paise), statusBadge(o.status) + (o.is_test ? ' <span class="badge badge-muted">test</span>' : ''),
-        o.status === 'pending' && o.is_test && o.provider === 'sandbox' ? `<button class="btn btn-outline btn-small" data-ord="${esc(o.id)}" data-out="successful">Mark successful</button> <button class="btn btn-outline btn-small" data-ord="${esc(o.id)}" data-out="failed">Fail &amp; refund</button>` : '']), 'No orders yet.')}</div>`,
+        o.status === 'pending' && o.is_test ? `<button class="btn btn-outline btn-small" data-ord="${esc(o.id)}" data-out="successful">Mark successful</button> <button class="btn btn-outline btn-small" data-ord="${esc(o.id)}" data-out="failed">Fail &amp; refund</button>` : '']), 'No orders yet.')}</div>`,
     });
   },
   mount(root) {
     root.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-ord]'); if (!b) return;
-      if (!confirm(b.dataset.out === 'failed' ? 'Mark failed and reverse the wallet debit?' : 'Mark this sandbox order successful?')) return;
+      if (!confirm(b.dataset.out === 'failed' ? 'Mark failed and reverse the wallet debit?' : 'Mark this test order successful?')) return;
       try { await db.rpc('admin_sandbox_resolve_recharge', { p_order: b.dataset.ord, p_outcome: b.dataset.out }); refresh(); }
       catch (err) { root.querySelector('#formMsg').innerHTML = msg('err', friendlyError(err)); }
     });

@@ -7,7 +7,9 @@ import { userShell, statCard, statusBadge, table, msg } from './layout.js';
 
 const uid = () => state.user.id;
 const SITE_URL = () => location.origin + location.pathname;
-const TEST_NOTE = `<div class="notice notice-warn" role="note"><strong>TEST MODE.</strong> Wallet money here is simulated test money. Nothing real is charged or recharged.</div>`;
+const TEST_HTML = `<div class="notice notice-warn" role="note"><strong>TEST MODE.</strong> The platform is not live yet, so wallet money here is test money. Nothing real is charged or recharged.</div>`;
+const liveFlag = async () => { try { return (await db.rpc('payment_options')).live === true; } catch { return false; } };
+const note = async () => ((await liveFlag()) ? '' : TEST_HTML);
 
 async function wallet() {
   const rows = await db.select('wallet_accounts', { user_id: `eq.${uid()}` });
@@ -35,8 +37,8 @@ export const dashboard = {
 
     return userShell({
       title: `Welcome back, ${name}!`, subtitle: 'Everything below comes from your own account records.', active: '/dashboard',
-      body: `${TEST_NOTE}
-      <div class="wallet-card"><div><span class="wc-label">Wallet Balance (test)</span><div class="wc-amt">${rupees(bal)}</div></div><a class="btn btn-yellow btn-small" href="#/wallet/add-money">Add Money</a></div>
+      body: `${await note()}
+      <div class="wallet-card"><div><span class="wc-label">Wallet Balance</span><div class="wc-amt">${rupees(bal)}</div></div><a class="btn btn-yellow btn-small" href="#/wallet/add-money">Add Money</a></div>
       <div class="stats">
         ${statCard('Total recharges', orderCount, '', 'phone')}
         ${statCard('Verified referrals', `${verified} / 10`, `${refs.length} invited`, 'share')}
@@ -61,8 +63,8 @@ export const walletHome = {
     const c = (s) => orders.filter((o) => o.status === s).length;
     return userShell({
       title: 'Your Wallet', subtitle: 'Secure, Fast & Reliable Transactions.', active: '/wallet',
-      body: `${TEST_NOTE}
-      <div class="wallet-card"><div><span class="wc-label">Available balance (test)</span><div class="wc-amt">${rupees(bal)}</div></div><a class="btn btn-yellow btn-small" href="#/wallet/add-money">Add Money</a></div>
+      body: `${await note()}
+      <div class="wallet-card"><div><span class="wc-label">Available balance</span><div class="wc-amt">${rupees(bal)}</div></div><a class="btn btn-yellow btn-small" href="#/wallet/add-money">Add Money</a></div>
       <div class="stats">${statCard('Pending', c('pending'), '', 'clock')}${statCard('Successful', c('successful'), '', 'check')}${statCard('Failed', c('failed') + c('refunded') + c('refund_pending'), '', 'close')}</div>
       <div class="cards-2">
         <a class="mini-card" href="#/wallet/transactions"><span class="ico">${icon('list')}</span><span><h3>Transaction History</h3><p>Every credit and debit.</p></span></a>
@@ -74,7 +76,7 @@ export const walletHome = {
   },
 };
 
-const TYPE = { sandbox_topup: 'Test top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', admin_adjustment: 'Adjustment' };
+const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', admin_adjustment: 'Adjustment' };
 
 function ledgerTable(rows) {
   return table(['Date', 'Type', 'Amount', 'Balance after', 'Status', 'Reference'],
@@ -127,55 +129,45 @@ const CHIPS = [10000, 20000, 30000, 50000, 100000, 200000];
 export const addMoney = {
   title: 'Add Money', guard: 'auth',
   async render() {
-    const bal = await wallet();
+    const [bal, opt] = await Promise.all([wallet(), db.rpc('payment_options').catch(() => ({ available: false }))]);
     return userShell({
       title: 'Add Money', subtitle: 'Choose an amount to add.', active: '/wallet',
-      body: `${TEST_NOTE}
+      body: `${opt.live ? '' : TEST_HTML}
       <div class="panel">
         <p>Current balance: <strong>${rupees(bal)}</strong></p>
-        <div class="chips" role="group" aria-label="Amount">${CHIPS.map((p) => `<button type="button" class="chip" data-paise="${p}">${rupees(p).replace('.00', '')}</button>`).join('')}<button type="button" class="chip" data-custom>Custom</button></div>
+        ${opt.available ? `<div class="chips" role="group" aria-label="Amount">${CHIPS.map((p) => `<button type="button" class="chip" data-paise="${p}">${rupees(p).replace('.00', '')}</button>`).join('')}<button type="button" class="chip" data-custom>Custom</button></div>
         <div class="field" id="customBox" hidden><label for="amt">Custom amount (₹100 – ₹10,000)</label><input id="amt" inputmode="decimal" placeholder="e.g. 750"></div>
         <p>Selected: <strong id="selAmt">–</strong></p>
         <div id="formMsg" aria-live="polite"></div>
-        <button class="btn btn-primary" id="topupBtn" type="button" disabled>Add test money</button>
-      </div>
-      <div class="panel"><h2>Pay online (UPI / Cards / Net Banking)</h2>
-        <p>Real payments go through an approved payment gateway with hosted checkout, and your wallet is credited only after the server verifies the payment. This is <strong>not enabled yet</strong>: it needs an approved merchant account and compliance sign-off.</p>
-        <button class="btn btn-outline" id="gatewayBtn" type="button" disabled>Pay online</button>
-        <div id="gwMsg" aria-live="polite"></div>
+        <button class="btn btn-primary" id="gatewayBtn" type="button" disabled>Pay online (UPI / Cards / Net Banking)</button>
+        <p class="hint">${opt.live ? 'Payment is taken by our payment gateway. Your wallet is credited only after the server confirms the payment.' : 'Test payments use the gateway’s test mode – no real money moves.'}</p>`
+        : `<div class="notice notice-info" role="note">Adding money is not switched on yet. It will start as soon as the payment gateway is connected by the site owner.</div>`}
       </div>`,
     });
   },
   mount(root) {
-    let paise = null; let key = uuid();
-    const sel = root.querySelector('#selAmt'); const go1 = root.querySelector('#topupBtn'); const gw = root.querySelector('#gatewayBtn');
-    const custom = root.querySelector('#customBox'); const input = root.querySelector('#amt'); const out = root.querySelector('#formMsg');
-    const set = (p) => { paise = p; sel.textContent = p ? rupees(p) : '–'; go1.disabled = !p; gw.disabled = !p; };
+    const gw = root.querySelector('#gatewayBtn'); if (!gw) return;
+    let paise = null;
+    const sel = root.querySelector('#selAmt'); const custom = root.querySelector('#customBox'); const input = root.querySelector('#amt'); const out = root.querySelector('#formMsg');
+    const set = (p) => { paise = p && p >= 10000 && p <= 1000000 ? p : null; sel.textContent = paise ? rupees(paise) : '–'; gw.disabled = !paise; };
     root.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
       root.querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); b.classList.add('on');
       if (b.hasAttribute('data-custom')) { custom.hidden = false; input.focus(); set(toPaise(input.value)); }
       else { custom.hidden = true; set(Number(b.dataset.paise)); }
     }));
     input.addEventListener('input', () => set(toPaise(input.value)));
-    go1.addEventListener('click', async () => {
-      if (!paise) return;
-      go1.disabled = true;
-      try {
-        // Same key on a retry = the database refuses to credit twice.
-        await db.rpc('sandbox_topup', { p_amount_paise: paise, p_idempotency_key: key });
-        key = uuid();
-        out.innerHTML = msg('ok', `${rupees(paise)} test money added.`);
-        setTimeout(() => go('/wallet'), 900);
-      } catch (e) { out.innerHTML = msg('err', friendlyError(e)); go1.disabled = false; }
-    });
     gw.addEventListener('click', async () => {
-      const box = root.querySelector('#gwMsg'); gw.disabled = true;
+      if (!paise) return; gw.disabled = true; out.innerHTML = msg('info', 'Opening secure checkout…');
       try {
-        const o = await callFunction('create-payment-order', { amount_paise: paise });
-        await openCheckout(o);
-        box.innerHTML = msg('info', 'Payment submitted. Your wallet is credited only after the server confirms it – refresh in a moment.');
+        const o = await callFunction('zr/payments', { action: 'create_order', amount_paise: paise });
+        const pay = await openCheckout(o);
+        out.innerHTML = msg('info', 'Confirming your payment with the server…');
+        const r = await callFunction('zr/payments', { action: 'verify', order_id: o.order_id, razorpay_payment_id: pay.razorpay_payment_id, razorpay_signature: pay.razorpay_signature });
+        if (r.status === 'paid') { out.innerHTML = msg('ok', 'Payment confirmed. Money added to your wallet.'); setTimeout(() => go('/wallet'), 1200); }
+        else if (r.status === 'pending') out.innerHTML = msg('info', 'Payment received by the gateway but not confirmed yet. Your wallet will be credited automatically once it is confirmed – please check again in a few minutes. Do not pay again.');
+        else out.innerHTML = msg('err', 'The payment did not complete. If money was deducted it will be returned by your bank.');
       } catch (e) {
-        box.innerHTML = msg('warn', /503|not_enabled|404|NOT_FOUND/i.test(String(e.message) + e.status) ? 'Online payments are not enabled yet.' : friendlyError(e));
+        out.innerHTML = e.message === 'cancelled' ? msg('warn', 'Payment cancelled. Nothing was charged.') : msg('err', friendlyError(e));
       } finally { gw.disabled = !paise; }
     });
   },
@@ -184,7 +176,7 @@ export const addMoney = {
 // Hosted checkout of the approved gateway (Razorpay), loaded only when someone actually pays online.
 function openCheckout(o) {
   return new Promise((resolve, reject) => {
-    const run = () => { const rz = new window.Razorpay({ key: o.key_id, order_id: o.order_id, amount: o.amount, currency: o.currency, name: 'ZERO RECHARGE', handler: resolve, modal: { ondismiss: () => reject(new Error('cancelled')) } }); rz.open(); };
+    const run = () => { const rz = new window.Razorpay({ key: o.key_id, order_id: o.gateway_order_id, amount: o.amount_paise, currency: o.currency || 'INR', name: 'ZERO RECHARGE', prefill: { email: o.email || '' }, handler: resolve, modal: { ondismiss: () => reject(new Error('cancelled')) } }); rz.open(); };
     if (window.Razorpay) return run();
     const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = run; s.onerror = () => reject(new Error('checkout_load_failed'));
     document.head.appendChild(s);
@@ -204,19 +196,20 @@ function rechargePage(dth) {
   return {
     title: dth ? 'DTH Recharge' : 'Mobile Recharge', guard: 'auth',
     async render() {
-      const bal = await wallet();
+      const [bal, opt] = await Promise.all([wallet(), db.rpc('recharge_options').catch(() => ({ available: false }))]);
+      const OPS = opt.available && opt.operators?.length ? opt.operators : ops;
       return userShell({
         title: dth ? 'DTH Recharge' : 'Mobile Recharge', subtitle: dth ? 'Recharge your DTH connection from your wallet.' : 'Recharge your mobile instantly from your wallet.', active: path,
-        body: `${TEST_NOTE}
-        <div class="notice notice-info" role="note">Recharges are sent to a <strong>sandbox</strong> provider, so they stay <strong>Pending</strong> until an admin resolves them in test mode. A recharge is never shown as successful without confirmation.</div>
+        body: `${opt.live ? '' : TEST_HTML + '<div class="notice notice-info" role="note">Test recharges stay <strong>Pending</strong> until an admin resolves them. Nothing is sent to a real operator.</div>'}
+        ${!opt.available || !(opt.services || []).includes(service) ? '<div class="notice notice-info" role="note">This recharge service is not switched on yet. It starts when the recharge provider is connected by the site owner.</div>' : ''}
         <form class="panel" id="rcForm" novalidate>
           <p>Wallet balance: <strong id="rcBal">${rupees(bal)}</strong></p>
           <div class="field"><label for="rcTarget">${dth ? 'Subscriber ID' : 'Mobile number'}</label><input id="rcTarget" name="target" ${dth ? 'maxlength="15"' : 'inputmode="numeric" maxlength="10"'} autocomplete="off" required></div>
-          <div class="field"><label for="rcOp">Operator</label><select id="rcOp" name="op" required><option value="">Select operator</option>${ops.map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>
+          <div class="field"><label for="rcOp">Operator</label><select id="rcOp" name="op" required><option value="">Select operator</option>${OPS.map((o) => `<option>${esc(o)}</option>`).join('')}</select></div>
           ${dth ? '' : `<div class="field"><label for="rcCircle">Circle / State</label><select id="rcCircle" name="circle"><option value="">Select circle</option>${CIRCLES.map((c) => `<option>${esc(c)}</option>`).join('')}</select></div>`}
           <div class="field"><label for="rcAmt">Amount (₹10 – ₹5,000)</label><input id="rcAmt" name="amt" inputmode="decimal" required></div>
           <div class="chips" aria-label="Quick amounts">${QUICK.map((p) => `<button type="button" class="chip" data-paise="${p}">${rupees(p).replace('.00', '')}</button>`).join('')}</div>
-          <p class="hint">Plan lists will appear here once a live recharge provider is connected. Until then, enter the amount you want.</p>
+          <p class="hint">Enter the amount you want to recharge.</p>
           <div class="summary" id="rcSummary" hidden></div>
           <div id="formMsg" aria-live="polite"></div>
           <button class="btn btn-primary btn-block" id="rcBtn" type="submit">Review recharge</button>
@@ -239,15 +232,15 @@ function rechargePage(dth) {
           if (!paise || paise < 1000 || paise > 500000) return void (out.innerHTML = msg('err', 'Amount must be between ₹10 and ₹5,000.'));
           reviewed = { target, op, paise, circle: dth ? '' : form.circle.value };
           sum.hidden = false;
-          sum.innerHTML = `<h3>Recharge summary</h3><dl class="kv"><div><dt>${dth ? 'Subscriber ID' : 'Mobile'}</dt><dd>${esc(target)}</dd></div><div><dt>Operator</dt><dd>${esc(op)}</dd></div>${reviewed.circle ? `<div><dt>Circle</dt><dd>${esc(reviewed.circle)}</dd></div>` : ''}<div><dt>Amount</dt><dd>${rupees(paise)}</dd></div><div><dt>Paid from</dt><dd>Wallet (test)</dd></div></dl>`;
+          sum.innerHTML = `<h3>Recharge summary</h3><dl class="kv"><div><dt>${dth ? 'Subscriber ID' : 'Mobile'}</dt><dd>${esc(target)}</dd></div><div><dt>Operator</dt><dd>${esc(op)}</dd></div>${reviewed.circle ? `<div><dt>Circle</dt><dd>${esc(reviewed.circle)}</dd></div>` : ''}<div><dt>Amount</dt><dd>${rupees(paise)}</dd></div><div><dt>Paid from</dt><dd>Wallet</dd></div></dl>`;
           btn.textContent = `Confirm & pay ${rupees(paise)} from wallet`;
           return;
         }
         btn.disabled = true;
         try {
-          const o = await db.rpc('place_recharge', { p_service: service, p_target: reviewed.target, p_operator: reviewed.op, p_circle: reviewed.circle || null, p_amount_paise: reviewed.paise, p_idempotency_key: key });
-          key = uuid();
-          out.innerHTML = msg(o.status === 'successful' ? 'ok' : 'info', `Order submitted – status: ${String(o.status).replace(/_/g, ' ')}. We show a final result only after the provider confirms it.`);
+          const r = await callFunction('zr/recharge', { action: 'place', service, target: reviewed.target, operator: reviewed.op, circle: reviewed.circle || null, amount_paise: reviewed.paise, idempotency_key: key });
+          const o = r.order; key = uuid();
+          out.innerHTML = msg(o.status === 'successful' ? 'ok' : 'info', o.status === 'failed' ? `Recharge failed${o.failure_reason ? ': ' + o.failure_reason : ''}. Your money was returned to the wallet.` : o.status === 'successful' ? 'Recharge successful.' : 'Order submitted – status: pending. We show a final result only after the provider confirms it; if it fails your money returns to the wallet automatically.');
           root.querySelector('#rcBal').textContent = rupees(await wallet());
           reset(); form.reset();
         } catch (err) { out.innerHTML = msg('err', friendlyError(err)); }
