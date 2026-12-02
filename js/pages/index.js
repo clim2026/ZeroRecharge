@@ -7,6 +7,8 @@ import { legalRoutes } from './legal.js';
 import * as c from './customer.js';
 import { adminRoutes } from './admin.js';
 import { superRoutes } from './super.js';
+import { rulesPage } from './rules.js';
+import { surprise } from './surprise.js';
 
 export function registerAllRoutes() {
   // public
@@ -16,6 +18,8 @@ export function registerAllRoutes() {
   addRoute('/forgot-password', forgot);
   addRoute('/reset-password', resetPassword);
   addRoute('/first-recharge', firstRecharge);
+  addRoute('/free-recharge-rules', rulesPage);
+  addRoute('/surprise', surprise);
   addRoute('/referral', referral);
   addRoute('/offers', offers);
   addRoute('/coupons', coupons);

@@ -5,6 +5,7 @@ import { CONFIG } from '../config.js';
 import { esc, rupees, fmtDate, friendlyError } from '../util.js';
 import { adminShell, statCard, statusBadge, table, msg } from './layout.js';
 import { SERVICES } from './home.js';
+import { adminSlider } from './slider-admin.js';
 
 // These pages only DISPLAY what the database allows this person to read.
 // Every change goes through a SQL function that re-checks the permission on the server.
@@ -253,5 +254,5 @@ export const adminSettings = {
 
 export const adminRoutes = {
   '/admin': adminHome, '/admin/users': adminUsers, '/admin/transactions': adminTransactions, '/admin/recharges': adminRecharges,
-  '/admin/referrals': adminReferrals, '/admin/rewards': adminRewards, '/admin/offers': adminOffers, '/admin/support': adminSupport, '/admin/settings': adminSettings,
+  '/admin/referrals': adminReferrals, '/admin/rewards': adminRewards, '/admin/offers': adminOffers, '/admin/support': adminSupport, '/admin/settings': adminSettings, '/admin/slider': adminSlider,
 };

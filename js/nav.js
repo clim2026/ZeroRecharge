@@ -36,6 +36,8 @@ export const SECTIONS = {
     label: 'Referral', path: '/referral',
     items: [
       ['Refer & Earn', '/referral'],
+      ['Free Recharge Rules', '/free-recharge-rules'],
+      ['New Year Surprise', '/surprise'],
       ['My Referral Code & Link', '/referral/code'],
       ['Referral Progress', '/referral/progress'],
       ['Promotional Rewards', '/referral/rewards'],

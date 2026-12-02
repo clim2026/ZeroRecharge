@@ -25,6 +25,7 @@ const ADMIN_NAV = [
   ['Rewards', '/admin/rewards', 'gift', 'referrals'],
   ['Offers & Coupons', '/admin/offers', 'tag', 'offers'],
   ['Support', '/admin/support', 'headset', 'support'],
+  ['Home Slider', '/admin/slider', 'star', 'content'],
   ['Website Settings', '/admin/settings', 'settings', 'content'],
 ];
 

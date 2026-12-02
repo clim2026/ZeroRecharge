@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://clim2026.github.io/ZeroRecharge/sitemap.xml

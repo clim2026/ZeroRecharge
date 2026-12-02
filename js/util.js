@@ -37,6 +37,9 @@ export function uuid() {
 
 // Database error codes (raised by our SQL functions) -> plain words for people.
 const ERRORS = {
+  rewards_disabled: 'The free recharge reward is not switched on yet.',
+  no_reward_available: 'No free recharge is ready yet. Your friends must each add the minimum amount first.',
+  promo_not_withdrawable: 'Free recharge money cannot be withdrawn. You can withdraw only your own deposited money.',
   withdrawals_disabled: 'Withdrawals are not switched on yet.',
   not_open: 'This withdrawal is already finished.',
   invalid_ref: 'Enter the bank payment reference (UTR), at least 6 characters.',

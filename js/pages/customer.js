@@ -42,7 +42,7 @@ export const dashboard = {
       <div class="stats">
         ${statCard('Total recharges', orderCount, '', 'phone')}
         ${statCard('Verified referrals', `${verified} / 10`, `${refs.length} invited`, 'share')}
-        ${statCard('Promotional rewards', '0', 'Rewards are not active yet', 'gift')}
+        ${statCard('Free recharges', `<a href="#/referral/progress">View</a>`, 'Invite friends who add money', 'gift')}
         ${statCard('Unread notifications', unread, '<a href="#/notifications">Open</a>', 'info')}
       </div>
       <div class="panel"><h2>Quick actions</h2><div class="quick">
@@ -77,7 +77,7 @@ export const walletHome = {
   },
 };
 
-const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', withdrawal_hold: 'Withdrawal (requested)', withdrawal_release: 'Withdrawal returned', admin_adjustment: 'Adjustment' };
+const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', reward_credit: 'Free recharge reward', withdrawal_hold: 'Withdrawal (requested)', withdrawal_release: 'Withdrawal returned', admin_adjustment: 'Adjustment' };
 
 function ledgerTable(rows) {
   return table(['Date', 'Type', 'Amount', 'Balance after', 'Status', 'Reference'],
@@ -294,27 +294,33 @@ export const referralCode = {
 export const referralProgress = {
   title: 'Referral Progress', guard: 'auth',
   async render() {
-    const rows = await db.select('referrals', { order: 'created_at.desc', limit: 200, referrer_id: `eq.${uid()}` });
-    const verified = rows.filter((r) => r.status === 'verified').length;
-    const pending = rows.filter((r) => r.status === 'registered').length;
-    const pct = Math.min(100, verified * 10);
+    const [st, list] = await Promise.all([db.rpc('reward_status'), db.rpc('my_referral_list').catch(() => [])]);
+    const R = st.rules; const N = R.friends_per_reward; const into = st.qualified % N; const pct = st.earned >= R.max_rewards ? 100 : Math.round((into / N) * 100);
+    const money = (p) => rupees(p).replace('.00', '');
     return userShell({
-      title: 'Referral Progress', subtitle: 'Verified registrations towards your goal of 10.', active: '/referral/progress',
-      body: `<div class="stats">${statCard('Verified', verified, '', 'check')}${statCard('Pending verification', pending, '', 'clock')}${statCard('Goal', '10', 'verified referrals', 'star')}</div>
-      <div class="panel"><h2>Progress</h2><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${Math.min(10, verified)}"><span style="width:${pct}%"></span></div><p>${Math.min(10, verified)} of 10 verified referrals. Rewards are not active yet – see <a href="#/referral-terms">terms</a>.</p>
-        <a class="btn btn-primary btn-small" href="#/referral/code">Get my link</a></div>
-      <div class="panel"><h2>Your invites</h2>${table(['#', 'Registered', 'Status', 'Verified on'], rows.map((r, i) => [rows.length - i, esc(fmtDate(r.created_at)), statusBadge(r.status), esc(fmtDate(r.verified_at))]), 'Nobody has used your link yet.')}</div>`,
+      title: 'Referral Progress', subtitle: `Every ${N} friends who add ${money(R.min_deposit_paise)} = 1 free recharge.`, active: '/referral/progress',
+      body: `${R.enabled ? '' : '<div class="notice notice-warn" role="note"><strong>Free recharge reward is not switched on yet.</strong> Your progress is counted already.</div>'}
+      <div class="stats">${statCard('Friends joined', st.verified, 'verified', 'user')}${statCard('Friends who added money', st.qualified, `at least ${money(R.min_deposit_paise)} each`, 'check')}${statCard('Free recharges earned', `${st.earned} / ${R.max_rewards}`, `${st.claimed} claimed`, 'gift')}${statCard('Ready to claim', st.available, `${money(R.reward_paise)} each`, 'star')}</div>
+      <div class="panel"><h2>Next free recharge</h2><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${into}"><span style="width:${pct}%"></span></div>
+        <p>${st.earned >= R.max_rewards ? 'You reached the maximum.' : `${into} of ${N} friends have added money for your next free recharge.`}</p>
+        <div id="formMsg" aria-live="polite"></div>
+        <button class="btn btn-yellow" id="claimBtn" type="button" ${st.available > 0 && R.enabled ? '' : 'disabled'}>Claim free recharge (${money(R.reward_paise)})</button>
+        <a class="btn btn-outline btn-small" href="#/referral/code">Get my link</a> <a class="btn btn-outline btn-small" href="#/free-recharge-rules">Rules</a>
+        <p class="hint">Claimed money goes to your wallet and can be used only for recharges – not withdrawn.</p></div>
+      <div class="panel"><h2>Your friends</h2>${table(['#', 'Friend', 'Joined', 'Verified', 'Added money'], list.map((r, i) => [list.length - i, esc(r.first_name || 'Friend'), esc(fmtDate(r.created_at)), statusBadge(r.status === 'verified' ? 'verified' : 'pending'), r.deposited ? '✅ Counts' : '⏳ Not yet']), 'Nobody has used your link yet.')}</div>`,
+    });
+  },
+  mount(root) {
+    const b = root.querySelector('#claimBtn'); const out = root.querySelector('#formMsg');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await db.rpc('claim_reward'); out.innerHTML = msg('ok', 'Free recharge added to your wallet. Use it in Mobile Recharge.'); await loadMe().catch(() => {}); setTimeout(refresh, 1200); }
+      catch (e) { out.innerHTML = msg('err', friendlyError(e)); b.disabled = false; }
     });
   },
 };
 
-export const referralRewards = {
-  title: 'Referral Rewards', guard: 'auth',
-  render: () => userShell({
-    title: 'Referral Rewards', subtitle: 'Promotional rewards from referrals.', active: '/referral/progress',
-    body: `<div class="panel state"><div class="big">${icon('gift')}</div><h2>Reward programme not active yet</h2><p>We count verified referrals already. Reward rules and the budget that funds them will be published before any reward is credited. No deposit is ever needed from you or your friends.</p><div class="actions"><a class="btn btn-primary" href="#/referral/progress">See progress</a><a class="btn btn-outline" href="#/referral-terms">Read terms</a></div></div>`,
-  }),
-};
+export const referralRewards = referralProgress;
 
 // ---------------------------------------------------------------- Notifications
 export const notifications = {

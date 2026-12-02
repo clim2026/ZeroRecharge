@@ -18,6 +18,7 @@ export const CONFIG = {
     cta: 'Join Now & Get Your First Free Recharge!',
     note: '*Terms and conditions apply.',
   },
+  slides: null, // set from Admin → Home Slider; null = built-in default slides
   testbar: { enabled: true, text: 'demo platform only. No real recharge, payment or booking is processed yet.' },
   contact: { email: '', phone: '', address: '', hours: '' },
   social: { Facebook: '', YouTube: '', Telegram: '', Instagram: '' },
@@ -43,5 +44,6 @@ export function applySettings(s) {
   merge('site.testbar', CONFIG.testbar);
   merge('site.contact', CONFIG.contact);
   merge('site.social', CONFIG.social);
+  if (Array.isArray(s['site.home_slides']) && s['site.home_slides'].length) CONFIG.slides = s['site.home_slides'];
   if (Array.isArray(s['site.services'])) CONFIG.services = s['site.services'];
 }

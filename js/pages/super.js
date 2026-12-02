@@ -115,12 +115,29 @@ export const systemSettings = {
   async render() {
     const rows = await db.select('site_settings', { select: 'key,value,updated_at', key: 'like.system.*' });
     const val = (k) => rows.find((r) => r.key === k)?.value === true;
+    const rr = await db.rpc('public_reward_rules').catch(() => ({ enabled: false, friends_per_reward: 10, min_deposit_paise: 10000, reward_paise: 10000, max_rewards: 10 }));
     return superShell({
       title: 'System Settings', subtitle: 'Sensitive switches. Every change is written to the audit log.', active: '/super-admin/system-settings',
-      body: `<div id="formMsg" aria-live="polite"></div><div class="notice notice-info" role="note">Real payments are switched on only from <a href="#/super-admin/providers">API Connectors → Go live</a>, which also clears leftover test money safely.</div>${SWITCHES.map(([k, t, d]) => `<div class="panel switch"><div><h2>${esc(t)}</h2><p>${esc(d)}</p></div><button class="btn ${val(k) ? 'btn-yellow' : 'btn-outline'}" data-key="${k}" data-to="${!val(k)}">${val(k) ? 'ON – turn off' : 'OFF – turn on'}</button></div>`).join('')}`,
+      body: `<div id="formMsg" aria-live="polite"></div><div class="notice notice-info" role="note">Real payments are switched on only from <a href="#/super-admin/providers">API Connectors → Go live</a>, which also clears leftover test money safely.</div><form class="panel" id="rwForm" novalidate><h2>Free recharge reward rules</h2>
+        <p>Friends must each add real money to their own wallet. Free recharge is paid from your marketing budget (your recharge provider balance). Numbers shown to customers update by themselves.</p>
+        <label class="check"><input type="checkbox" name="enabled" ${rr.enabled ? 'checked' : ''}><span>Reward is ON (customers can claim)</span></label>
+        <div class="field"><label>Friends needed for 1 free recharge</label><input name="n" inputmode="numeric" value="${rr.friends_per_reward}"></div>
+        <div class="field"><label>Minimum deposit each friend must add (₹)</label><input name="min" inputmode="numeric" value="${rr.min_deposit_paise / 100}"></div>
+        <div class="field"><label>Value of one free recharge (₹)</label><input name="amt" inputmode="numeric" value="${rr.reward_paise / 100}"></div>
+        <div class="field"><label>Maximum free recharges per account</label><input name="max" inputmode="numeric" value="${rr.max_rewards}"></div>
+        <button class="btn btn-primary btn-small" type="submit">Save rules</button></form>${SWITCHES.map(([k, t, d]) => `<div class="panel switch"><div><h2>${esc(t)}</h2><p>${esc(d)}</p></div><button class="btn ${val(k) ? 'btn-yellow' : 'btn-outline'}" data-key="${k}" data-to="${!val(k)}">${val(k) ? 'ON – turn off' : 'OFF – turn on'}</button></div>`).join('')}`,
     });
   },
   mount(root) {
+    const rw = root.querySelector('#rwForm');
+    rw.addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = rw; const n = parseInt(f.n.value, 10); const mn = Math.round(Number(f.min.value) * 100); const am = Math.round(Number(f.amt.value) * 100); const mx = parseInt(f.max.value, 10);
+      const out = root.querySelector('#formMsg');
+      if (!(n >= 1 && n <= 100) || !(mn >= 10000 && mn <= 5000000) || !(am >= 1000 && am <= 100000) || !(mx >= 1 && mx <= 50)) return void (out.innerHTML = msg('err', 'Check the numbers: friends 1–100, minimum deposit ₹100–₹50,000, free recharge ₹10–₹1,000, maximum 1–50.'));
+      if (f.enabled.checked && !confirm('Turn the free recharge reward ON? Customers who qualify can claim free recharge value that you pay for.')) return;
+      try { await db.rpc('admin_update_setting', { p_key: 'system.reward_rules', p_value: { enabled: f.enabled.checked, friends_per_reward: n, min_deposit_paise: mn, reward_paise: am, max_rewards: mx } }); out.innerHTML = msg('ok', 'Rules saved.'); setTimeout(refresh, 700); }
+      catch (err) { out.innerHTML = msg('err', friendlyError(err)); }
+    });
     root.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-key]'); if (!b) return;
       const to = b.dataset.to === 'true';

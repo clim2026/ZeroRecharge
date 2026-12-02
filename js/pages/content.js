@@ -4,54 +4,57 @@ import { shell, notice, statePage, esc } from './shared.js';
 import { db } from '../api.js';
 import { ready, isLoggedIn } from '../store.js';
 import { fmtDate } from '../util.js';
+import { rulesBox } from './rules.js';
 
 const cardLink = (ic, title, text, to) =>
   `<a class="mini-card" href="#${to}"><span class="ico">${icon(ic)}</span><span><h3>${title}</h3><p>${text}</p></span></a>`;
 
 export const firstRecharge = {
   title: 'First Recharge Free',
-  render: () => shell({
+  render: async () => shell({
     title: 'First Recharge Free!',
     subtitle: 'Register, verify your account and become eligible for a promotional first recharge.',
     crumb: 'First Recharge Free',
     body: `
-    ${notice('warn', '<strong>Terms and conditions apply.</strong> The offer opens when real recharge service is launched. Final eligibility rules and the offer period will be published in the <a href="#/promotional-offer-terms">Promotional Offer Terms</a> first.')}
-    <div class="panel"><h2>How it will work</h2>
+    ${notice('warn', '<strong>Terms and conditions apply.</strong> Free recharge is earned by inviting friends who add money to their own wallet. Read the rules below and the <a href="#/promotional-offer-terms">Promotional Offer Terms</a>.')}
+    ${await rulesBox()}
+    <div class="panel"><h2>How it works</h2>
       <ol class="steps">
         <li><strong>Create your account</strong><br>Register with your email and mobile number.</li>
         <li><strong>Verify</strong><br>Verify your account so that every offer goes to a real person.</li>
-        <li><strong>Get your first recharge reward</strong><br>If you are eligible, your promotional first recharge is applied. Status is shown honestly: Pending, Successful, Failed, Refund Pending or Refunded.</li>
+        <li><strong>Invite friends and unlock</strong><br>When enough friends have each added the minimum amount to their wallet, you can claim your free recharge. Every recharge status is shown honestly: Pending, Successful, Failed, Refund Pending or Refunded.</li>
       </ol>
       <div class="actions" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#/register">Register now</a><a class="btn btn-outline" href="#/promotional-offer-terms">Read offer terms</a></div>
     </div>
     <div class="panel"><h2>Fair-use conditions</h2>
-      <ul><li>One offer per person and per verified mobile number.</li><li>No money has to be deposited to receive the first recharge reward.</li><li>Duplicate accounts and automated sign-ups are not eligible.</li><li>The reward has no cash value.</li></ul>
+      <ul><li>One offer per person and per verified mobile number.</li><li>You do not pay anything for your free recharge, but your friends must each add the minimum amount to their own wallet.</li><li>Duplicate accounts and automated sign-ups are not eligible.</li><li>The reward has no cash value.</li></ul>
     </div>`,
   }),
 };
 
 export const referral = {
   title: 'Refer & Earn',
-  async render() { await ready; return referralView(isLoggedIn()); },
+  async render() { await ready; return referralView(isLoggedIn(), await rulesBox()); },
 };
 
-const referralView = (loggedIn) => shell({
+const referralView = (loggedIn, rules) => shell({
     title: 'Refer & Earn', subtitle: 'Invite friends and earn promotional recharge rewards.', crumb: 'Refer & Earn', path: '/referral',
     body: `
+    ${rules}
     ${loggedIn ? notice('ok', 'You are logged in – <a href="#/referral/code">get your referral link</a> or <a href="#/referral/progress">see your progress</a>.') : notice('info', 'Log in to get your personal referral code and link.')}
     <div class="panel"><h2>The idea</h2>
       <ol class="steps">
         <li><strong>Share</strong><br>Get your unique code and link from your referral page.</li>
-        <li><strong>Friends join</strong><br>Each friend registers and completes verification.</li>
-        <li><strong>Track progress</strong><br>Watch verified referrals grow towards your goal of <strong>10</strong>.</li>
-        <li><strong>Earn rewards</strong><br>Qualifying milestones can earn promotional recharge rewards – up to <strong>10 rewards per account</strong>.</li>
+        <li><strong>Friends join and add money</strong><br>Each friend registers, verifies and adds at least the minimum amount to their own wallet.</li>
+        <li><strong>Track progress</strong><br>Watch friends who added money grow towards your next free recharge.</li>
+        <li><strong>Claim your free recharge</strong><br>Every set of qualifying friends gives one free recharge, up to the maximum per account.</li>
       </ol>
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-label="Example progress bar, 0 of 10"><span></span></div>
       <p style="font-size:.85rem;color:var(--muted)">Illustration only – your real progress is on your <a href="#/referral/progress">progress page</a>.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">${loggedIn ? '<a class="btn btn-primary" href="#/referral/code">Get my referral link</a>' : '<a class="btn btn-primary" href="#/login?next=/referral/code">Login to start referring</a><a class="btn btn-outline" href="#/register">Create account</a>'}</div>
     </div>
     <div class="panel"><h2>Clear conditions</h2>
-      <ul><li>No deposit or purchase is required from the people you refer.</li><li>Rewards come from a separate promotional budget – never from other users’ money.</li><li>Self-referrals, duplicate or fake accounts and bots do not count.</li><li>Rule details are configured by ZERO RECHARGE and listed in the <a href="#/referral-terms">Referral Programme Terms</a>.</li></ul>
+      <ul><li>Your friends must each add the minimum amount to their own wallet. It stays their money.</li><li>Free recharges come from our marketing budget – never from other users’ money.</li><li>Self-referrals, duplicate or fake accounts and bots do not count.</li><li>Rule details are configured by ZERO RECHARGE and listed in the <a href="#/referral-terms">Referral Programme Terms</a>.</li></ul>
     </div>`,
   });
 
@@ -95,7 +98,7 @@ export const campaigns = {
 const FAQ = [
   ['Is ZERO RECHARGE live?', 'Not yet for real money. The platform is in test mode, so no real recharge, payment or booking is processed. We will announce clearly when services go live.'],
   ['How does First Recharge Free work?', 'Eligible new users who register and verify their account can receive a promotional first recharge. Conditions are explained on the <a href="#/first-recharge">First Recharge Free</a> page.'],
-  ['Do I have to deposit money to earn referral rewards?', 'No. Neither you nor the people you refer have to deposit money for you to earn a reward. See the <a href="#/referral-terms">Referral Programme Terms</a>.'],
+  ['Do I have to deposit money to get a free recharge?', 'You do not pay for your free recharge. But your friends must each add the minimum amount to their own wallet, because sharing alone does not unlock it. See the <a href="#/free-recharge-rules">Free Recharge Rules</a>.'],
   ['How will I know if my recharge worked?', 'Every order will show a status – Pending, Successful, Failed, Refund Pending or Refunded – and "Successful" will be shown only after the provider confirms it.'],
   ['What happens if a payment fails?', 'Please read the <a href="#/refund-policy">Refund Policy</a>. Failed transactions are refunded as described there.'],
   ['How can I reach support?', 'Use the <a href="#/support/contact">Contact Us</a> page. After accounts launch you can also raise a support ticket and track it.'],

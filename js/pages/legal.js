@@ -1,5 +1,7 @@
 import { shell, notice } from './shared.js';
 import { LEGAL } from '../nav.js';
+import { rulesBox } from './rules.js';
+const WITH_RULES = new Set(['/terms', '/referral-terms', '/promotional-offer-terms']);
 
 // DRAFT legal text. Must be reviewed by a qualified lawyer before the platform goes live
 // with real money, real users or real providers.
@@ -60,8 +62,10 @@ const DOCS = {
     intro: 'The conditions of the Refer & Earn programme.',
     sections: [
       ['How it works', 'Share your referral code or link. When a friend registers and completes verification, the referral is counted. Counts and progress are shown on your referral page.'],
-      ['Current rule set (subject to change)', 'Invite and track up to 10 verified referrals; each qualifying milestone can earn a promotional recharge reward, with a maximum of 10 promotional rewards per account. The exact rules are configured by ZERO RECHARGE and shown to you before you join.'],
-      ['No deposit needed', 'Referred users are never required to deposit or spend money for you to earn a reward. Rewards are funded from a separate marketing budget, not from other users’ money.'],
+      ['Current rule set (subject to change)', 'For every set of verified friends who have each made the minimum deposit, you earn one promotional recharge, up to the maximum per account. Exact numbers are in the box above. The exact rules are configured by ZERO RECHARGE and shown to you before you join.'],
+      ['Friends must deposit', 'A friend counts towards a free recharge only after they add at least the minimum amount (shown in the box above) to their own wallet with a real payment. Sharing alone does not earn a reward.'],
+      ['Where the reward comes from', 'Free recharges are paid from ZERO RECHARGE’s own marketing budget, not from other users’ money. Your friends’ deposits stay in their own wallets.'],
+      ['No cash', 'Free recharge amounts can be used only for recharges. They cannot be withdrawn or sold.'],
       ['Fair use', 'Self-referrals, fake or duplicate accounts, bots and any manipulation are not allowed. Such referrals will not count, and rewards may be withdrawn.'],
       ['Right to change', 'We may modify or end the programme. Rewards already earned under the published rules will be honoured.'],
     ],
@@ -70,7 +74,8 @@ const DOCS = {
     title: 'Promotional Offer Terms',
     intro: 'Conditions for the First Recharge Free offer and other promotions.',
     sections: [
-      ['First Recharge Free', 'A new, verified user may be eligible for one promotional first recharge. Eligibility, the maximum value, supported operators and the offer period will be published here before the offer opens.'],
+      ['Free recharge (Refer & Earn)', 'A free recharge is earned when enough of your verified friends have each added the minimum amount to their wallet. See the rules box above. Sharing alone does not unlock it.'],
+      ['First Recharge Free', 'Any other first-recharge promotion will have its eligibility, maximum value, supported operators and offer period published here before it opens.'],
       ['One per person', 'One offer per person, per verified mobile number and per device where permitted by law. Duplicate accounts are not eligible.'],
       ['No cash value', 'Promotional recharges and coupons have no cash value and cannot be transferred or sold.'],
       ['Changes and withdrawal', 'Offers may be changed or withdrawn. Terms in force when you qualified will apply to you.'],
@@ -93,12 +98,12 @@ export const legalRoutes = Object.fromEntries(
     path,
     {
       title: d.title,
-      render: () => shell({
+      render: async () => shell({
         title: d.title,
         subtitle: d.intro,
         crumb: d.title,
         path,
-        body: `<article class="panel legal">
+        body: `${WITH_RULES.has(path) ? await rulesBox() : ''}<article class="panel legal">
           <span class="draft-tag">Draft – pending legal review</span>
           ${d.sections.map(([h, t], i) => `<h2>${i + 1}. ${h}</h2><p>${t}</p>`).join('')}
           <hr style="border:0;border-top:1px solid var(--line);margin:22px 0 14px">
