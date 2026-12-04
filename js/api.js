@@ -168,6 +168,15 @@ export const db = {
   },
 };
 
+// ---------- Private file storage (gift photos) ----------
+export async function uploadObject(bucket, path, blob) {
+  const { body } = await parse(await authed(`${BASE()}/storage/v1/object/${bucket}/${path}`, { method: 'POST', headers: { 'Content-Type': blob.type, 'x-upsert': 'false' }, body: blob }));
+  return body;
+}
+export async function deleteObject(bucket, path) {
+  try { await authed(`${BASE()}/storage/v1/object/${bucket}/${path}`, { method: 'DELETE' }); } catch { /* best effort */ }
+}
+
 // ---------- Edge Functions ----------
 export async function callFunction(name, payload) {
   const { body } = await parse(await authed(`${BASE()}/functions/v1/${name}`, {

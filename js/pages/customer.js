@@ -61,10 +61,12 @@ export const walletHome = {
   async render() {
     const [bal, orders] = await Promise.all([wallet(), db.select('recharge_orders', { select: 'status', user_id: `eq.${uid()}` })]);
     const c = (s) => orders.filter((o) => o.status === s).length;
+    const reservedGifts = (await db.rpc('my_gifts').catch(() => [])).filter((g) => g.status === 'active').reduce((a, g) => a + g.amount_paise, 0);
     return userShell({
       title: 'Your Wallet', subtitle: 'Secure, Fast & Reliable Transactions.', active: '/wallet',
       body: `${await note()}
       <div class="wallet-card"><div><span class="wc-label">Available balance</span><div class="wc-amt">${rupees(bal)}</div></div><a class="btn btn-yellow btn-small" href="#/wallet/add-money">Add Money</a></div>
+      ${reservedGifts ? `<div class="notice notice-info" role="note">Reserved for unopened gifts: <strong>${rupees(reservedGifts)}</strong>. It is already taken out of your available balance. <a href="#/gift/my">See gifts</a></div>` : ''}
       <div class="stats">${statCard('Pending', c('pending'), '', 'clock')}${statCard('Successful', c('successful'), '', 'check')}${statCard('Failed', c('failed') + c('refunded') + c('refund_pending'), '', 'close')}</div>
       <div class="cards-2">
         <a class="mini-card" href="#/wallet/transactions"><span class="ico">${icon('list')}</span><span><h3>Transaction History</h3><p>Every credit and debit.</p></span></a>
@@ -77,7 +79,7 @@ export const walletHome = {
   },
 };
 
-const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', reward_credit: 'Free recharge reward', withdrawal_hold: 'Withdrawal (requested)', withdrawal_release: 'Withdrawal returned', admin_adjustment: 'Adjustment' };
+const TYPE = { sandbox_topup: 'Test top-up', gateway_topup: 'Top-up', topup: 'Top-up', recharge_debit: 'Recharge payment', recharge_reversal: 'Refund (reversal)', reward_credit: 'Free recharge reward', gift_reserve: 'Gift reserved', gift_release: 'Gift money released', withdrawal_hold: 'Withdrawal (requested)', withdrawal_release: 'Withdrawal returned', admin_adjustment: 'Adjustment' };
 
 function ledgerTable(rows) {
   return table(['Date', 'Type', 'Amount', 'Balance after', 'Status', 'Reference'],
@@ -137,7 +139,7 @@ export const addMoney = {
       <div class="panel">
         <p>Current balance: <strong>${rupees(bal)}</strong></p>
         ${opt.available ? `<div class="chips" role="group" aria-label="Amount">${CHIPS.map((p) => `<button type="button" class="chip" data-paise="${p}">${rupees(p).replace('.00', '')}</button>`).join('')}<button type="button" class="chip" data-custom>Custom</button></div>
-        <div class="field" id="customBox" hidden><label for="amt">Custom amount (₹100 – ₹10,000)</label><input id="amt" inputmode="decimal" placeholder="e.g. 750"></div>
+        <div class="field" id="customBox" hidden><label for="amt">Custom amount (₹100 – ₹50,000)</label><input id="amt" inputmode="decimal" placeholder="e.g. 750"></div>
         <p>Selected: <strong id="selAmt">–</strong></p>
         <div id="formMsg" aria-live="polite"></div>
         <button class="btn btn-primary" id="gatewayBtn" type="button" disabled>Pay online (UPI / Cards / Net Banking)</button>
@@ -150,7 +152,7 @@ export const addMoney = {
     const gw = root.querySelector('#gatewayBtn'); if (!gw) return;
     let paise = null;
     const sel = root.querySelector('#selAmt'); const custom = root.querySelector('#customBox'); const input = root.querySelector('#amt'); const out = root.querySelector('#formMsg');
-    const set = (p) => { paise = p && p >= 10000 && p <= 1000000 ? p : null; sel.textContent = paise ? rupees(paise) : '–'; gw.disabled = !paise; };
+    const set = (p) => { paise = p && p >= 10000 && p <= 5000000 ? p : null; sel.textContent = paise ? rupees(paise) : '–'; gw.disabled = !paise; };
     root.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
       root.querySelectorAll('.chip').forEach((x) => x.classList.remove('on')); b.classList.add('on');
       if (b.hasAttribute('data-custom')) { custom.hidden = false; input.focus(); set(toPaise(input.value)); }

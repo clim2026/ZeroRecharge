@@ -8,6 +8,8 @@ const USER_NAV = [
   ['Dashboard', '/dashboard', 'chart'],
   ['Recharge', '/recharge/mobile', 'phone'],
   ['Wallet', '/wallet', 'wallet'],
+  ['Send a Gift', '/gift/new', 'gift'],
+  ['My Gifts', '/gift/my', 'list'],
   ['Referral', '/referral/progress', 'share'],
   ['Offers', '/offers', 'tag'],
   ['History', '/recharge/history', 'list'],
@@ -26,6 +28,7 @@ const ADMIN_NAV = [
   ['Offers & Coupons', '/admin/offers', 'tag', 'offers'],
   ['Support', '/admin/support', 'headset', 'support'],
   ['Home Slider', '/admin/slider', 'star', 'content'],
+  ['Offer Banners', '/admin/offer-banners', 'tag', 'content'],
   ['Website Settings', '/admin/settings', 'settings', 'content'],
 ];
 
@@ -35,6 +38,7 @@ const SUPER_NAV = [
   ['Permissions', '/super-admin/permissions', 'lock'],
   ['System Settings', '/super-admin/system-settings', 'settings'],
   ['Platform Wallet', '/super-admin/wallet', 'wallet'],
+  ['Surprise Gifts', '/super-admin/gifts', 'gift'],
   ['Withdrawals', '/super-admin/withdrawals', 'list'],
   ['API Connectors', '/super-admin/providers', 'bolt'],
   ['Security', '/super-admin/security', 'shield'],

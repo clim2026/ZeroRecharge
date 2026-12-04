@@ -16,6 +16,8 @@ export function parseLocation() {
   const [p, q] = raw.split('?');
   let path = p.startsWith('/') ? p : '/' + p;
   if (path.length > 1) path = path.replace(/\/+$/, '');
+  // short gift links: #/g/<name>.<code>
+  if (/^\/g\/[^/]+$/.test(path)) return { path: '/g', param: path.slice(3), query: new URLSearchParams(q || '') };
   return { path, query: new URLSearchParams(q || '') };
 }
 

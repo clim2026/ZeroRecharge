@@ -1,3 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><title>ZERO RECHARGE</title></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>ZERO RECHARGE</title>
+<script>
+// Short gift links such as /g/rahul-2027.abc123def456 open the gift page; everything else goes home.
+(function () {
+  var m = location.pathname.match(/^(.*\/)g\/([A-Za-z0-9.\-]+)\/?$/);
+  location.replace(m ? m[1] + '#/g/' + m[2] : './');
+})();
+</script></head>
 <body><p>Redirecting to <a href="./">ZERO RECHARGE</a>…</p></body></html>

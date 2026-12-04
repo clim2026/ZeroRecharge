@@ -382,3 +382,24 @@ fieldset.perms legend { padding: 0 8px; color: var(--muted); font-size: .85rem; 
 .cf { position: absolute; top: -24px; font-size: 1.3rem; animation: cfFall 4s linear infinite; }
 @keyframes cfFall { to { transform: translateY(420px) rotate(360deg); opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .cf { animation: none; top: 8px; } }
+
+/* ---- Surprise gifts ---- */
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin: 10px 0; }
+.plan input { position: absolute; opacity: 0; }
+.plan-card { display: block; border: 2px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; background: #fff; }
+.plan-card strong { font-size: 1.3rem; display: block; }
+.plan-card ul { margin: 6px 0 0; padding-left: 1.1em; font-size: .85rem; color: var(--muted); }
+.plan input:checked + .plan-card { border-color: #1e6bff; box-shadow: 0 0 0 3px rgba(30, 107, 255, .2); }
+.plan input:focus-visible + .plan-card { outline: 3px solid #ffd24a; }
+.photo-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.photo img { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; display: block; margin-bottom: 4px; }
+.giftbox { display: block; margin: 16px auto; width: min(320px, 90%); padding: 30px 10px; border: 0; background: transparent; cursor: pointer; text-align: center; }
+.giftbox span { display: block; font-size: 6rem; line-height: 1; animation: floaty 2.4s ease-in-out infinite; }
+.giftbox strong { display: block; margin-top: 10px; font-size: 1.2rem; }
+.giftbox.opened span { animation: giftPop .7s ease forwards; }
+@keyframes giftPop { 50% { transform: scale(1.5) rotate(-8deg); } 100% { transform: scale(0); opacity: 0; } }
+.gift-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 14px 0; }
+.gift-photos img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 14px; background: #f1f4fb; }
+.gift-plan { background: #fffbe8; border: 2px solid #ffd24a; text-align: left; }
+.offer-slider { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .giftbox span { animation: none; } }

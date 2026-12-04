@@ -4,6 +4,7 @@ import { refresh } from '../router.js';
 import { esc, rupees, fmtDate, friendlyError } from '../util.js';
 import { superShell, statCard, statusBadge, table, msg } from './layout.js';
 import { providers, superWallet, superWithdrawals } from './providers.js';
+import { superGifts } from './gifts-admin.js';
 
 // Super Admin: roles, permissions, system switches, logs. UI is a convenience only –
 // every action below is re-checked inside the database function (is_super_admin()).
@@ -208,6 +209,6 @@ export const backups = {
 
 export const superRoutes = {
   '/super-admin': superHome, '/super-admin/admin-management': adminManagement, '/super-admin/permissions': permissionsPage,
-  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/wallet': superWallet, '/super-admin/withdrawals': superWithdrawals, '/super-admin/security': security,
+  '/super-admin/system-settings': systemSettings, '/super-admin/providers': providers, '/super-admin/wallet': superWallet, '/super-admin/withdrawals': superWithdrawals, '/super-admin/gifts': superGifts, '/super-admin/security': security,
   '/super-admin/audit-logs': auditLogs, '/super-admin/backups': backups,
 };

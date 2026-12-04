@@ -5,6 +5,7 @@ import { db } from '../api.js';
 import { ready, isLoggedIn } from '../store.js';
 import { fmtDate } from '../util.js';
 import { rulesBox } from './rules.js';
+import { sliderHtml, mountSlider } from './home.js';
 
 const cardLink = (ic, title, text, to) =>
   `<a class="mini-card" href="#${to}"><span class="ico">${icon(ic)}</span><span><h3>${title}</h3><p>${text}</p></span></a>`;
@@ -58,11 +59,30 @@ const referralView = (loggedIn, rules) => shell({
     </div>`,
   });
 
+const B = (cat, theme, art, title, highlight, text) => ({ category: cat, theme, art, pill: cat.toUpperCase(), title, highlight, text, cta: 'Send a Surprise', link: '/gift/new', note: '' });
+export const DEFAULT_BANNERS = () => [
+  B('Friends', 'blue', 'gift', 'Send a Special Recharge Gift to Your', 'Best Friend', 'Pick a real recharge plan and add a personal message.'),
+  B('Wife', 'purple', 'gift', 'A Little Surprise for', 'My Wife', 'Say thank you with a recharge she will remember.'),
+  B('Husband', 'night', 'gift', 'Something Thoughtful for', 'My Husband', 'A small gift, a big smile.'),
+  B('Girlfriend', 'gold', 'refer', 'Something Special for Someone', 'I Love', 'Add a photo and a sweet question.'),
+  B('Boyfriend', 'green', 'gift', 'Surprise Your', 'Boyfriend', 'A recharge gift with a message from the heart.'),
+  B('Mother', 'gold', 'gift', 'A Special Gift for', 'Mom', 'Keep her connected with a recharge from you.'),
+  B('Father', 'night', 'wallet', 'A Thoughtful Gift for', 'Dad', 'Recharge his phone and make his day.'),
+  B('Family', 'green', 'refer', 'Surprise Your', 'Family', 'Gift a recharge to someone at home this New Year.'),
+  B('Special Person', 'purple', 'gift', 'For Someone', 'Special', 'Tell them they matter, with a recharge gift.'),
+  B('Birthday Surprise', 'gold', 'gift', 'Birthday', 'Surprise!', 'Send a birthday recharge with a wish.'),
+  B('Anniversary Surprise', 'purple', 'refer', 'Happy', 'Anniversary', 'Celebrate together, even from far away.'),
+  B('New Year 2027 Surprise', 'blue', 'gift', 'Happy New Year', '2027!', 'Start the year with a surprise recharge gift.'),
+];
+const todayStr = () => new Date().toISOString().slice(0, 10);
 export const offers = {
   title: 'Special Offers',
+  mount(root) { mountSlider(root); },
   render: () => shell({
-    title: 'Special Offers', subtitle: 'Promotions, coupons and campaigns.', crumb: 'Offers', path: '/offers',
-    body: `<div class="cards-2">
+    title: 'Special Offers', subtitle: 'Promotions, surprise gifts and campaigns.', crumb: 'Offers', path: '/offers',
+    body: `<div class="offer-slider">${sliderHtml((CONFIG.offerBanners && CONFIG.offerBanners.length ? CONFIG.offerBanners : DEFAULT_BANNERS()).filter((b) => (!b.start || b.start <= todayStr()) && (!b.end || b.end >= todayStr())))}</div>
+    <div class="cards-2" style="margin-top:18px">
+      ${cardLink('gift', 'Send a Surprise Gift', 'Gift a real recharge with a message, photos and a short link.', '/gift/new')}
       ${cardLink('gift', 'First Recharge Free', 'A promotional first recharge for eligible new users.', '/first-recharge')}
       ${cardLink('share', 'Refer & Earn', 'Invite friends and earn promotional recharge rewards.', '/referral')}
       ${cardLink('tag', 'Coupons', 'Coupon codes will be listed here when available.', '/coupons')}

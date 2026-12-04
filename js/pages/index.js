@@ -9,6 +9,7 @@ import { adminRoutes } from './admin.js';
 import { superRoutes } from './super.js';
 import { rulesPage } from './rules.js';
 import { surprise } from './surprise.js';
+import { giftNew, giftMy, giftOpen } from './gifts.js';
 
 export function registerAllRoutes() {
   // public
@@ -20,6 +21,9 @@ export function registerAllRoutes() {
   addRoute('/first-recharge', firstRecharge);
   addRoute('/free-recharge-rules', rulesPage);
   addRoute('/surprise', surprise);
+  addRoute('/g', giftOpen);
+  addRoute('/gift/new', giftNew);
+  addRoute('/gift/my', giftMy);
   addRoute('/referral', referral);
   addRoute('/offers', offers);
   addRoute('/coupons', coupons);

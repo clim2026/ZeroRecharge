@@ -65,15 +65,15 @@ function slideHtml(sl, i) {
     <div class="hero-art">${art}${i === 0 ? `<div class="hero-badge">${icon('shield')}<span>Security-first<br>platform</span></div>` : ''}</div>
   </section>`;
 }
-function sliderHtml() {
-  const slides = (CONFIG.slides && CONFIG.slides.length ? CONFIG.slides : DEFAULT_SLIDES()).slice(0, 8);
+export function sliderHtml(slidesArg) {
+  const slides = (slidesArg || (CONFIG.slides && CONFIG.slides.length ? CONFIG.slides : DEFAULT_SLIDES())).slice(0, 12);
   return `<div class="slider" role="region" aria-roledescription="carousel" aria-label="Highlights" data-count="${slides.length}">
     <div class="slides" aria-live="off">${slides.map(slideHtml).join('')}</div>
     ${slides.length > 1 ? `<button class="slider-btn prev" type="button" aria-label="Previous slide">‹</button><button class="slider-btn next" type="button" aria-label="Next slide">›</button>
     <div class="slider-dots" role="group" aria-label="Choose slide">${slides.map((_, i) => `<button type="button" data-i="${i}" aria-label="Go to slide ${i + 1}" ${i === 0 ? 'aria-current="true"' : ''}></button>`).join('')}</div>` : ''}
   </div>`;
 }
-function mountSlider(root) {
+export function mountSlider(root) {
   const box = root.querySelector('.slider'); if (!box) return;
   const slides = [...box.querySelectorAll('.hero-slide')]; if (slides.length < 2) return;
   const dots = [...box.querySelectorAll('.slider-dots button')]; let cur = 0; let timer = null; let paused = false;

@@ -26,7 +26,7 @@ function contactBlock() {
 }
 
 export function renderFooter() {
-  const quick = [['Home', '/'], ['Recharge', '/recharge'], ['Wallet', '/wallet'], ['Referral', '/referral'], ['Offers', '/offers'], ['Free Recharge Rules', '/free-recharge-rules'], ['New Year Surprise', '/surprise'], ['Support', '/support']];
+  const quick = [['Home', '/'], ['Recharge', '/recharge'], ['Wallet', '/wallet'], ['Referral', '/referral'], ['Offers', '/offers'], ['Free Recharge Rules', '/free-recharge-rules'], ['Send a Surprise Gift', '/gift/new'], ['New Year Surprise', '/surprise'], ['Support', '/support']];
   return `<footer class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand">${logo(true)}<p>${esc(CONFIG.brand.footerTagline)}</p><p>${esc(CONFIG.brand.description)}</p></div>
